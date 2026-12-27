@@ -125,23 +125,20 @@ final class Tutor {
         while((n=in.read(buf))!=-1){if(b.size()+n>limit)throw new IOException();b.write(buf,0,n);}
         return b.toByteArray();
     }
-    String post(String base,String secret,JSONObject payload,int ticket)throws Exception{
+    String post(String base,String secret,JSONObject payload,int ticket,ChatStream.Sink sink)throws Exception{
         byte[] data=payload.toString().getBytes("UTF-8");
         HttpsURLConnection c=(HttpsURLConnection)new URL(base+"/chat/completions").openConnection();
         try{
             c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(120000);
             c.setRequestMethod("POST");c.setDoOutput(true);c.setFixedLengthStreamingMode(data.length);
             c.setRequestProperty("Authorization","Bearer "+secret);c.setRequestProperty("Content-Type","application/json");
+            if(payload.optBoolean("stream"))c.setRequestProperty("Accept","text/event-stream, application/json");
             if(ticket!=generation||!connection.compareAndSet(null,c)||ticket!=generation)throw new IOException();
             try(OutputStream out=c.getOutputStream()){out.write(data);}
             int code=c.getResponseCode();
             if(code!=200)throw new IOException("HTTP "+code);
             try(InputStream in=c.getInputStream()){
-                JSONObject reply=new JSONObject(new String(read(in,2000000),"UTF-8"))
-                    .getJSONArray("choices").getJSONObject(0).getJSONObject("message");
-                String answer=reply.optString("content","").trim();
-                if(answer.isEmpty()||reply.isNull("content"))throw new IOException();
-                return answer;
+                return ChatStream.read(in,sink);
             }
         }finally{connection.compareAndSet(c,null);c.disconnect();}
     }
@@ -153,31 +150,46 @@ final class Tutor {
         ScrollView scroller;
         LinearLayout messages;
         TextView status,send,similar,config,modelName;
-        CheckBox pictures;
+        CheckBox pictures,stream;
+        Turn pending;
         EditText prompt;
         boolean busy;
         final Map<JSONObject,View> replies=new IdentityHashMap<>();
         Session(JSONObject item){this.item=item;id=item.optString("id");}
         void open(){
             if(loading){toast("正在读取配置，请稍后再试");return;}
-            LinearLayout panel=a.box(false);dialog=a.sheet(panel);dialog.setOnDismissListener(x->stop());
+            LinearLayout panel=a.box(false);dialog=a.sheet(panel);dialog.setOnDismissListener(x->{
+                if(pending!=null){
+                    scroller.removeCallbacks(pending);
+                    if(pending.ticket==generation)stop();
+                }
+            });
             LinearLayout head=a.box(true);panel.addView(head);
             a.add(head,a.bold("助教 · "+item.optString("label"),15,INK),2.4f);
             config=a.button("设置",()->configure(this::redraw));a.add(head,config,1);
             a.add(head,a.button("收起",dialog::dismiss),1);
             modelName=a.text("",12,MUTED);panel.addView(modelName);
             scroller=new ScrollView(a);messages=a.box(false);scroller.addView(messages);
+            // Follow the transcript after measurement, including the initial keyboard resize.
+            messages.addOnLayoutChangeListener((view,l,t,r,b,ol,ot,or,ob)->{
+                if(pending!=null&&pending.follow&&b!=ob)pending.bottom();
+            });
             panel.addView(scroller,new LinearLayout.LayoutParams(MATCH_PARENT,0,1));
             int count=Practice.images(item);
             pictures=new CheckBox(a);pictures.setTextSize(13);
             pictures.setText("附上 "+count+" 张题图（需视觉模型）");
-            if(count>0)panel.addView(pictures);
+            LinearLayout options=a.box(true);
+            if(count>0)a.add(options,pictures,1.65f);
+            stream=new CheckBox(a);stream.setText("流式回复");stream.setTextSize(13);
+            stream.setChecked(a.prefs.getBoolean("tutor.stream",true));
+            stream.setOnCheckedChangeListener((v,checked)->a.prefs.edit().putBoolean("tutor.stream",checked).apply());
+            a.add(options,stream,1);panel.addView(options);
             status=a.text("",12,TEAL);panel.addView(status);
             similar=a.button("出一道同难度练习",()->submit(true));
             a.style(similar,SOFT,TEAL);panel.addView(similar);
             LinearLayout row=a.box(true);panel.addView(row);
             prompt=input("问这道题，或要一点提示","");a.add(row,prompt,3);
-            send=a.button("发送",()->{if(busy){stop();setBusy(false);status.setText("已停止");}else submit(false);});
+            send=a.button("发送",()->{if(pending!=null){stop();pending.interrupted("已停止");}else submit(false);});
             a.style(send,TEAL,PAPER);a.add(row,send,1);redraw();
         }
         void redraw(){
@@ -194,17 +206,10 @@ final class Tutor {
                     if(replies.containsKey(m)){
                         latest=replies.get(m);messages.addView(latest);a.space(messages,7);continue;
                     }
-                    LinearLayout bubble=a.box(false);bubble.setBackground(a.fill(BG,10));
-                    bubble.setPadding(a.dp(6),a.dp(3),a.dp(6),a.dp(8));
-                    LinearLayout bar=a.box(true);
-                    a.add(bar,a.bold("AI 助教",13,TEAL),1);
-                    TextView copy=a.button("复制原文",()->markdown.copy("原文",content));
-                    copy.setTextSize(12);copy.setMinHeight(a.dp(34));a.style(copy,BG,MUTED);
-                    bar.addView(copy);bubble.addView(bar);
-                    markdown.render(bubble,content);messages.addView(bubble);replies.put(m,bubble);latest=bubble;
+                    LinearLayout bubble=assistantBubble();formatReply(bubble,content);
+                    messages.addView(bubble);replies.put(m,bubble);latest=bubble;
                 }else{
-                    TextView v=a.text("我  "+content,15,INK);
-                    v.setBackground(a.fill(SOFT,9));v.setTextIsSelectable(true);
+                    TextView v=userBubble(content);
                     messages.addView(v);
                 }
                 a.space(messages,7);
@@ -220,9 +225,97 @@ final class Tutor {
             View anchor=latest;
             if(anchor!=null)scroller.post(()->scroller.scrollTo(0,anchor.getTop()));
         }
+        TextView userBubble(String text){
+            TextView v=a.text("我  "+text,15,INK);
+            v.setBackground(a.fill(SOFT,9));v.setTextIsSelectable(true);return v;
+        }
+        LinearLayout assistantBubble(){
+            LinearLayout bubble=a.box(false);bubble.setBackground(a.fill(BG,10));
+            bubble.setPadding(a.dp(6),a.dp(3),a.dp(6),a.dp(8));return bubble;
+        }
+        void formatReply(LinearLayout bubble,String content){
+            bubble.removeAllViews();
+            LinearLayout bar=a.box(true);
+            a.add(bar,a.bold("AI 助教",13,TEAL),1);
+            TextView copy=a.button("复制原文",()->markdown.copy("原文",content));
+            copy.setTextSize(12);copy.setMinHeight(a.dp(34));a.style(copy,BG,MUTED);
+            bar.addView(copy);bubble.addView(bar);
+            markdown.render(bubble,content);
+        }
+
+        // A pending turn belongs to this dialog only. Commit the pair to model history on success.
+        final class Turn implements Runnable {
+            final boolean drill;
+            final String question;
+            final int ticket;
+            final LinearLayout bubble=assistantBubble(),content=a.box(false);
+            final TextView activity=a.text("",13,TEAL);
+            final StringBuffer received=new StringBuffer();
+            final long start=android.os.SystemClock.elapsedRealtime();
+            int shown;
+            boolean follow=true;
+            Turn(boolean drill,String question,boolean attach,int ticket){
+                this.drill=drill;this.question=question;this.ticket=ticket;
+                if(!drill)prompt.setText("");
+                JSONArray history=histories.get(id);
+                if(history==null||history.length()==0)messages.removeAllViews();
+                messages.addView(userBubble((drill?"出一道同难度练习":question)+(attach?"  · 已附图":"")));
+                a.space(messages,7);
+                bubble.addView(activity);bubble.addView(content);messages.addView(bubble);a.space(messages,7);
+                scroller.setOnTouchListener((v,e)->{
+                    if(e.getActionMasked()==MotionEvent.ACTION_DOWN)follow=false;
+                    if(e.getActionMasked()==MotionEvent.ACTION_UP||e.getActionMasked()==MotionEvent.ACTION_CANCEL)
+                        follow=messages.getHeight()-scroller.getScrollY()-scroller.getHeight()<a.dp(36);
+                    return false;
+                });
+                bottom();
+            }
+            void bottom(){
+                scroller.post(()->{
+                    if(follow&&ticket==generation&&dialog.isShowing())scroller.scrollTo(0,messages.getHeight());
+                });
+            }
+            void receive(String delta)throws IOException{
+                if(generation!=ticket)throw new InterruptedIOException();
+                received.append(delta);
+            }
+            @Override public void run(){
+                if(ticket!=generation||pending!=this||!dialog.isShowing())return;
+                int n=received.length();
+                long elapsed=(android.os.SystemClock.elapsedRealtime()-start)/1000;
+                activity.setText("AI 助教  ·  "+(drill?"正在出题":n==0?"等待回复":"正在回答")+
+                    "  "+elapsed+" 秒"+(n>0?"  ·  "+n+" 字":""));
+                if(n!=shown&&(follow||drill)){
+                    // Throttle view updates so an event per token never floods the main looper.
+                    if(!drill){
+                        String current=received.toString();
+                        content.removeAllViews();
+                        if(current.length()<6000)markdown.render(content,current);
+                        else content.addView(a.text(current,15,INK));
+                    }
+                    shown=n;bottom();
+                }
+                scroller.postDelayed(this,n<2500?120:300);
+            }
+            void finish(){
+                scroller.removeCallbacks(this);scroller.setOnTouchListener(null);
+                pending=null;setBusy(false);
+            }
+            void interrupted(String message){
+                finish();
+                if(!drill){
+                    prompt.setText(question);prompt.setSelection(question.length());
+                    if(received.length()>0)formatReply(bubble,received.toString());
+                    else bubble.removeAllViews();
+                }else bubble.removeAllViews();
+                bubble.addView(a.text(message,13,GOLD));
+                status.setText("本次未加入对话记录");
+                if(follow)scroller.post(()->{if(pending==null)scroller.scrollTo(0,messages.getHeight());});
+            }
+        }
         void setBusy(boolean value){
             busy=value;send.setText(value?"停止":"发送");config.setEnabled(!value);
-            pictures.setEnabled(!value);similar.setEnabled(!value);prompt.setEnabled(!value);
+            stream.setEnabled(!value);pictures.setEnabled(!value);similar.setEnabled(!value);prompt.setEnabled(!value);
         }
         void submit(boolean drill){
             if(busy)return;
@@ -239,32 +332,52 @@ final class Tutor {
             }else request(drill,attach,question);
         }
         void request(boolean drill,boolean attach,String question){
+            if(busy||!dialog.isShowing())return;
             final String base=endpoint,secret=key,selected=model;
+            final boolean streaming=stream.isChecked();
             int ticket=++generation;
-            setBusy(true);status.setText(drill?"正在生成同难度练习…":"正在回答…");
+            android.view.inputmethod.InputMethodManager ime=(android.view.inputmethod.InputMethodManager)
+                a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+            if(ime!=null)ime.hideSoftInputFromWindow(prompt.getWindowToken(),0);
+            setBusy(true);status.setText("可以随时停止，已发送的请求可能计费。");
+            Turn turn=new Turn(drill,question,attach,ticket);
+            pending=turn;turn.run();
             if(!histories.containsKey(id))histories.put(id,new JSONArray());
             JSONArray history=histories.get(id);
+            JSONArray context=new JSONArray();
+            for(int i=Math.max(0,history.length()-12);i<history.length();i++)context.put(history.opt(i));
             new Thread(()->{
                 try{
-                    JSONObject data=Practice.request(item,selected,attach,drill,history,question,Tutor.this::image);
-                    String answer=post(base,secret,data,ticket);
+                    JSONObject data=Practice.request(item,selected,attach,drill,context,question,Tutor.this::image);
+                    if(streaming)data.put("stream",true);
+                    String answer=post(base,secret,data,ticket,turn::receive);
                     JSONObject task=drill?Practice.parse(answer,item.optInt("number")!=15):null;
                     JSONObject user=new JSONObject().put("role","user").put("content",question);
                     JSONObject assistant=new JSONObject().put("role","assistant").put("content",answer);
                     a.runOnUiThread(()->{
                         if(generation!=ticket||!dialog.isShowing())return;
-                        setBusy(false);
+                        turn.finish();
                         if(drill){exercises.put(id,task);redraw();exercise(task);}
-                        else{history.put(user).put(assistant);prompt.setText("");redraw();}
+                        else{
+                            history.put(user).put(assistant);
+                            formatReply(turn.bubble,answer);replies.put(assistant,turn.bubble);
+                            status.setText("提问发送题干与近期对话，服务商可能计费。");
+                            if(turn.shown>0)turn.bottom();
+                            else if(turn.follow)scroller.post(()->{
+                                if(generation==ticket)scroller.scrollTo(0,turn.bubble.getTop());
+                            });
+                        }
                     });
                 }catch(Exception error){
                     String reason=String.valueOf(error.getMessage());
                     a.runOnUiThread(()->{
-                        if(generation!=ticket)return;
-                        setBusy(false);
-                        status.setText(error instanceof JSONException&&drill?"仿题格式不完整，请重试或更换模型。":
-                            reason.matches("HTTP [0-9]+")?reason+(attach?"，请检查模型是否支持图片和接口配置":"，请检查模型、密钥和额度"):
-                            "请求失败，请检查网络和服务商配置。");
+                        if(generation!=ticket||!dialog.isShowing())return;
+                        turn.interrupted("length".equals(reason)?"达到模型输出上限，回复未完成。":
+                            error instanceof EOFException?"连接提前中断，未收到完整回复。":
+                            error instanceof JSONException&&drill?"仿题格式不完整，请重试或更换模型。":
+                            reason.matches("HTTP [0-9]+")?reason+(attach?"，请检查模型是否支持图片。":"，请检查接口及额度。")+
+                                (streaming&&reason.matches("HTTP (400|422)")?"也可关闭流式回复后重试。":""):
+                            "请求未完成，请检查网络和服务商配置。");
                     });
                 }
             }).start();
