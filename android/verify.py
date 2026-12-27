@@ -13,6 +13,10 @@ with ZipFile(path) as apk:
     assert not any(name.endswith(('.html','.js','.so')) for name in apk.namelist())
     dex = apk.read('classes.dex')
     assert b'android/webkit/' not in dex and b'io/flutter/' not in dex
+    assert b'org/commonmark/parser/Parser' in dex
+    assert apk.read('org/commonmark/internal/util/entities.properties')
+    for package in ('commonmark','commonmark-ext-gfm-tables','commonmark-ext-gfm-strikethrough'):
+        assert apk.read('assets/licenses/'+package+'.txt')
     questions = json.loads(apk.read('assets/book.json'))['questions']
     assert len(questions)==len(source['questions'])==32
     assert len({t for q in questions for t in q['topics']})==17

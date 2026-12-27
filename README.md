@@ -4,7 +4,7 @@
 
 面向浙江信息技术选考的单文件静态练习册。覆盖 2023 年 1 月至 2026 年 6 月的 8 次非学考考试，每次第 10、11、12、15 题，共 32 题、17 个交叉专题。
 
-原生 Android 2.1 预览版请见[安卓工程](#安卓工程)。下方 v1.1 的下载链接仍指向旧版。
+原生 Android 2.2 预览版请见[安卓工程](#安卓工程)。下方 v1.1 的下载链接仍指向旧版。
 
 ## 网页版使用
 
@@ -77,7 +77,7 @@ python verify_algorithms.py
 
 ## 安卓工程
 
-[android/](android/) 为 2.1 原生预览版，使用 Java 和 Android Views。APK 内包含题库、演示和题图，运行时无需 WebView 或 JavaScript。网页仍单独提供。
+[android/](android/) 为 2.2 原生预览版，使用 Java 和 Android Views。APK 内包含题库、演示和题图，运行时无需 WebView 或 JavaScript。网页仍单独提供。
 
 - 首页提供「按专题」「按年份」「开始复习」。优先复习错题与标记题，清单为空时练习未掌握题，全部掌握后可重练整套。底栏可继续上次题目和筛选。点「选题」打开底部选题表，点考次可按试卷练习。可搜索题干、按专题或状态筛选。底栏在当前题组内切题。
 - 在题目下方核对选项、写草稿、标记复习或掌握，展开答案、演示和两层解析。未联网也可做题。
@@ -93,6 +93,15 @@ python3 android/build.py --preview
 python3 android/verify.py
 ```
 
+首次构建会从 Maven Central 下载 commonmark-java 0.21.0 及表格、删除线扩展，校验 SHA-256 后缓存到 `android/build-libs/`。APK 包含这三个库的许可文本。助教回复与仿题在本机解析，使用原生控件显示。
+
+构建后可运行 Markdown 解析测试。
+
+```sh
+javac --release 8 -encoding UTF-8 -cp 'android/build-libs/*' -d android/build/classes android/src/Markdown.java android/test/MarkdownTest.java
+java -cp 'android/build/classes:android/build-libs/*' com.jcw690290.zjalgorithm.MarkdownTest
+```
+
 脚本将 Markdown 转为原生内容块，生成签名预览包 `android/build/preview.apk`。包名为 `com.jcw690290.zjalgorithm.nativepreview`，可与 v1.1 及 1.2 系列预览版共存。本机预览密钥仅供测试。验证脚本检查安装包内容与题库是否一致，不代替真机交互测试。
 
-执行 `python3 android/build.py` 生成原包名的 `android/build/unsigned.apk`（versionCode 6）。正式发布需使用原发布密钥签名并验证，且应先处理旧版学习记录的迁移。请勿提交密钥。
+执行 `python3 android/build.py` 生成原包名的 `android/build/unsigned.apk`（versionCode 7）。正式发布需使用原发布密钥签名并验证，且应先处理旧版学习记录的迁移。请勿提交密钥。

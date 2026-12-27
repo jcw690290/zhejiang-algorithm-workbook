@@ -12,3 +12,4 @@ android/build/
 *.keystore
 *.apk
 __pycache__/
+android/build-libs/

@@ -15,6 +15,8 @@ def call(*args):
     run(args, check=True, cwd=root)
 
 from content import compile_assets
+from libraries import libraries, resources
+libs = libraries()
 if out.exists():
     shutil.rmtree(out)
 (out / 'assets').mkdir(parents=True)
@@ -28,12 +30,13 @@ if preview:
 call(tools/'aapt2', 'compile', '--dir', 'res', '-o', 'build/res.zip')
 call(tools/'aapt2', 'link', '-I', jar, '--manifest', 'build/AndroidManifest.xml',
      '-A', 'build/assets', '-o', 'build/base.apk', 'build/res.zip')
-call('javac', '-encoding', 'UTF-8', '--release', '8', '-classpath', jar,
+call('javac', '-encoding', 'UTF-8', '--release', '8', '-classpath', os.pathsep.join(map(str,[jar]+libs)),
      '-d', 'build/classes', *sorted((root/'src').glob('*.java')))
-call(tools/'d8', '--min-api', '21', '--lib', jar, '--output', out,
+call(tools/'d8', '--min-api', '21', '--lib', jar, '--output', out, *libs,
      *sorted((out/'classes').rglob('*.class')))
 with ZipFile(out/'base.apk', 'a', ZIP_DEFLATED) as apk:
     apk.write(out/'classes.dex', 'classes.dex')
+    resources(apk,libs)
 call(tools/'zipalign', '-f', '4', 'build/base.apk', 'build/unsigned.apk')
 if preview:
     key = root/'preview.jks'

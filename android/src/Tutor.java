@@ -18,6 +18,7 @@ import static com.jcw690290.zjalgorithm.MainActivity.*;
 final class Tutor {
     private final MainActivity a;
     private final Vault vault;
+    private final MarkdownViews markdown;
     private String endpoint="https://openrouter.ai/api/v1", model="openrouter/auto", key="";
     private final ExecutorService storage=Executors.newSingleThreadExecutor();
     private boolean loading=true, unreadable;
@@ -27,7 +28,7 @@ final class Tutor {
     private final Map<String,JSONObject> exercises=new HashMap<>();
 
     Tutor(MainActivity activity){
-        a=activity;vault=new Vault(a);
+        a=activity;vault=new Vault(a);markdown=new MarkdownViews(a);
         storage.execute(()->{
             try{
                 JSONObject saved=vault.load();
@@ -155,6 +156,7 @@ final class Tutor {
         CheckBox pictures;
         EditText prompt;
         boolean busy;
+        final Map<JSONObject,View> replies=new IdentityHashMap<>();
         Session(JSONObject item){this.item=item;id=item.optString("id");}
         void open(){
             if(loading){toast("正在读取配置，请稍后再试");return;}
@@ -183,13 +185,31 @@ final class Tutor {
             status.setText("提问发送题干与近期对话，仿题只发题干和所选题图。服务商可能计费。");
             messages.removeAllViews();
             JSONArray history=histories.get(id);
+            View latest=null;
+            if(history==null)replies.clear();
             if(history!=null)for(int i=0;i<history.length();i++){
                 JSONObject m=history.optJSONObject(i);
-                TextView v=a.text((i%2==0?"我  ":"助教  ")+m.optString("content"),15,INK);
-                v.setBackground(a.fill(i%2==0?SOFT:BG,9));v.setTextIsSelectable(true);
-                messages.addView(v);a.space(messages,7);
+                String content=m.optString("content");
+                if("assistant".equals(m.optString("role"))){
+                    if(replies.containsKey(m)){
+                        latest=replies.get(m);messages.addView(latest);a.space(messages,7);continue;
+                    }
+                    LinearLayout bubble=a.box(false);bubble.setBackground(a.fill(BG,10));
+                    bubble.setPadding(a.dp(6),a.dp(3),a.dp(6),a.dp(8));
+                    LinearLayout bar=a.box(true);
+                    a.add(bar,a.bold("AI 助教",13,TEAL),1);
+                    TextView copy=a.button("复制原文",()->markdown.copy("原文",content));
+                    copy.setTextSize(12);copy.setMinHeight(a.dp(34));a.style(copy,BG,MUTED);
+                    bar.addView(copy);bubble.addView(bar);
+                    markdown.render(bubble,content);messages.addView(bubble);replies.put(m,bubble);latest=bubble;
+                }else{
+                    TextView v=a.text("我  "+content,15,INK);
+                    v.setBackground(a.fill(SOFT,9));v.setTextIsSelectable(true);
+                    messages.addView(v);
+                }
+                a.space(messages,7);
             }
-            if(exercises.containsKey(id))messages.addView(a.button("继续上次生成的练习  ›",()->exercise(exercises.get(id))));
+            if(exercises.containsKey(id))messages.addView(a.button("继续上次生成的练习  ›",()->exercise(exercises.get(id))),0);
             if(messages.getChildCount()==0){
                 messages.addView(a.bold(item.optString("title"),16,INK));
                 for(String suggestion:new String[]{"只给我第一步提示，先别说答案","用表格跟踪关键变量的变化","这道题最容易错在哪里？"}){
@@ -197,7 +217,8 @@ final class Tutor {
                     a.space(messages,6);
                 }
             }
-            scroller.post(()->scroller.fullScroll(View.FOCUS_DOWN));
+            View anchor=latest;
+            if(anchor!=null)scroller.post(()->scroller.scrollTo(0,anchor.getTop()));
         }
         void setBusy(boolean value){
             busy=value;send.setText(value?"停止":"发送");config.setEnabled(!value);
@@ -257,14 +278,7 @@ final class Tutor {
         panel.addView(a.text("AI 生成，答案供核对。此次练习不计入真题进度。",12,MUTED));
         ScrollView scroller=new ScrollView(a);LinearLayout body=a.box(false);scroller.addView(body);
         panel.addView(scroller,new LinearLayout.LayoutParams(MATCH_PARENT,0,1));
-        String[] chunks=task.optString("stem").split("```");
-        JSONArray blocks=new JSONArray();
-        for(int i=0;i<chunks.length;i++){
-            String piece=chunks[i];
-            if(i%2==1)piece=piece.replaceFirst("(?i)^(?:python|py)?[ ]*\\r?\\n","");
-            if(!piece.trim().isEmpty())blocks.put(new JSONArray().put(i%2==0?"text":"code").put(piece));
-        }
-        a.blocks(body,blocks);
+        markdown.render(body,task.optString("stem"));
         JSONArray choices=task.optJSONArray("options");
         TextView feedback=a.bold("",15,TEAL);
         String[] pick={task.optString("pick")};
@@ -273,12 +287,19 @@ final class Tutor {
             Runnable recolor=()->{
                 for(int i=0;i<answers.getChildCount();i++){
                     boolean active=pick[0].equals("ABCD".substring(i,i+1));
-                    a.style((TextView)answers.getChildAt(i),active?SOFT:BG,active?TEAL:INK);
+                    View option=answers.getChildAt(i);
+                    option.setBackground(a.fill(active?SOFT:BG,9));
+                    option.setSelected(active);
+                    ((TextView)((LinearLayout)option).getChildAt(0)).setText(active?"✓ "+pick[0]:"ABCD".substring(i,i+1));
                 }
             };
             for(int i=0;i<4;i++){
                 String letter="ABCD".substring(i,i+1);
-                TextView option=a.button(letter+"   "+choices.optString(i),()->{
+                LinearLayout option=a.box(true);option.setFocusable(true);option.setMinimumHeight(a.dp(44));
+                option.addView(a.bold(letter,15,TEAL));
+                LinearLayout optionBody=a.box(false);markdown.render(optionBody,choices.optString(i),false);
+                a.add(option,optionBody,1);
+                option.setOnClickListener(v->{
                     pick[0]=letter;recolor.run();feedback.setText("");
                     try{task.put("pick",letter);}catch(JSONException ignored){}
                 });
@@ -295,8 +316,12 @@ final class Tutor {
             }});
         }
         body.addView(feedback);
-        TextView solution=a.text("参考答案  "+task.optString("answer")+"\n\n"+task.optString("explanation"),15,INK);
-        solution.setTextIsSelectable(true);solution.setVisibility(View.GONE);body.addView(solution);
+        LinearLayout solution=a.box(false);
+        solution.addView(a.bold("参考答案",15,TEAL));
+        markdown.render(solution,task.optString("answer"));
+        solution.addView(a.bold("解析",15,TEAL));
+        markdown.render(solution,task.optString("explanation"));
+        solution.setVisibility(View.GONE);body.addView(solution);
         TextView check=a.button("核对答案与解析",()->{
             if(choices.length()>0&&pick[0].isEmpty()){toast("请先选择一个选项");return;}
             feedback.setText(choices.length()==0?"对照参考答案自评":pick[0].equals(task.optString("answer"))?"回答正确":"再检查一下推导");
