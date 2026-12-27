@@ -105,5 +105,6 @@ def compile_assets(assets):
         questions.append(item)
     assert len(questions)==32 and len(list(assets.glob('figure*')))==10
     assert {q['id'] for q in questions} == set(traces)
-    result = dict(questions=questions, credits=source['credits'], license=source['license'])
+    from lessons import chapter
+    result = dict(questions=questions, lessons=chapter(questions), credits=source['credits'], license=source['license'])
     (assets/'book.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf8')

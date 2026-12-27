@@ -17,7 +17,10 @@ with ZipFile(path) as apk:
     assert apk.read('org/commonmark/internal/util/entities.properties')
     for package in ('commonmark','commonmark-ext-gfm-tables','commonmark-ext-gfm-strikethrough'):
         assert apk.read('assets/licenses/'+package+'.txt')
-    questions = json.loads(apk.read('assets/book.json'))['questions']
+    book = json.loads(apk.read('assets/book.json'))
+    questions = book['questions']
+    from lessons import chapter
+    assert book['lessons'] == chapter(questions)
     assert len(questions)==len(source['questions'])==32
     assert len({t for q in questions for t in q['topics']})==17
     assert {q['id'] for q in questions}==set(traces)
@@ -39,4 +42,4 @@ with ZipFile(path) as apk:
                     pictures.add(value)
                 if kind=='table': assert all(len(row)>0 for row in value)
     assert len(pictures)==10
-print('PASS',path.stat().st_size,'bytes, 32 questions, 17 topics, 10 figures, 32 traces, no WebView')
+print('PASS',path.stat().st_size,'bytes, 32 questions, 17 topics, 10 figures, 32 traces, 11 lessons, no WebView')

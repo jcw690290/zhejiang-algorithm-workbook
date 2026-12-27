@@ -25,12 +25,13 @@ public final class MainActivity extends Activity {
     ScrollView reader;
     FrameLayout pages;
     int screen=HOME, origin=HOME;
-    final int[] offsets=new int[4];
+    final int[] offsets=new int[5];
 
 
     TextView flag, learned;
     String filter="", term="";
     Tutor tutor;
+    ChainCourse course;
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     LinearLayout box(boolean row){
         LinearLayout l=new LinearLayout(this);
@@ -97,6 +98,7 @@ public final class MainActivity extends Activity {
             JSONArray questions=book.getJSONArray("questions");
             for(int i=0;i<questions.length();i++)all.add(questions.getJSONObject(i));
         }catch(Exception error){pages.addView(text("题库无法读取，请重新安装。",16,INK));return;}
+        course=new ChainCourse(this);
         // Newest paper first, with the four questions in exam order.
         Collections.sort(all,(left,right)->{
             int date=right.optString("date").compareTo(left.optString("date"));
@@ -163,6 +165,12 @@ public final class MainActivity extends Activity {
         for(int i=0;i<topics.length();i++){
             final String topic=topics.optString(i);
             TextView chip=text(topic,12,TEAL);chip.setBackground(fill(SOFT,12));chip.setPadding(dp(10),dp(5),dp(10),dp(5));
+            if(topic.equals("链表")){
+                TextView learn=text("学链表  ›",12,PAPER);
+                learn.setPadding(dp(10),dp(5),dp(10),dp(5));
+                tap(learn,TEAL,12,()->course.fromQuestion(item.optString("id")));
+                chips.addView(learn,0);chips.addView(new Space(this),1,new LinearLayout.LayoutParams(dp(5),1));
+            }
             chip.setOnClickListener(v->chooser(topic,""));chips.addView(chip);chips.addView(new Space(this),dp(5),1);
         }
         tags.addView(chips);body.addView(tags);space(body,5);
@@ -220,7 +228,10 @@ public final class MainActivity extends Activity {
         return super.dispatchTouchEvent(event);
     }
     void back(){
-        if(screen==STUDY)dashboard(origin);
+        if(screen==STUDY){
+            dashboard(origin);
+            if(origin==KNOWLEDGE)course.resume();
+        }
         else if(screen!=HOME)dashboard(HOME);
         else finish();
     }
@@ -243,8 +254,8 @@ public final class MainActivity extends Activity {
     TextView bold(String label,int size,int color){
         TextView v=text(label,size,color);v.setTypeface(Typeface.DEFAULT_BOLD);return v;
     }
-    static final int HOME=0, LIBRARY=1, REVIEW=2, ASSIST=3, STUDY=4;
-    static final String[] TABS={"学习","题库","复习","助教"};
+    static final int HOME=0, KNOWLEDGE=1, LIBRARY=2, REVIEW=3, ASSIST=4, STUDY=5;
+    static final String[] TABS={"学习","知识","题库","复习","助教"};
     boolean years;
     View icon(int type,int color){
         return new View(this){
@@ -260,6 +271,10 @@ public final class MainActivity extends Activity {
                         path.moveTo(3,10);path.lineTo(12,3);path.lineTo(21,10);path.lineTo(21,21);
                         path.lineTo(15,21);path.lineTo(15,14);path.lineTo(9,14);path.lineTo(9,21);
                         path.lineTo(3,21);path.close();break;
+                    case KNOWLEDGE:
+                        path.moveTo(12,6);path.quadTo(7,3,2,5);path.lineTo(2,19);
+                        path.quadTo(7,17,12,20);path.quadTo(17,17,22,19);
+                        path.lineTo(22,5);path.quadTo(17,3,12,6);path.lineTo(12,20);break;
                     case LIBRARY:
                         c.drawRoundRect(3,3,8,21,1,1,p);c.drawRoundRect(9,3,14,21,1,1,p);
                         c.rotate(-12,18,12);c.drawRoundRect(16,4,20,21,1,1,p);break;
@@ -270,7 +285,7 @@ public final class MainActivity extends Activity {
                         path.moveTo(10,4);path.quadTo(11,12,19,13);path.quadTo(11,14,10,22);
                         path.quadTo(9,14,1,13);path.quadTo(9,12,10,4);
                         c.drawLine(18,2,18,8,p);c.drawLine(15,5,21,5,p);break;
-                    case 4:
+                    case 7:
                         c.drawCircle(10,10,7,p);c.drawLine(15,15,21,21,p);break;
                     case 5:
                         path.moveTo(15,4);path.lineTo(7,12);path.lineTo(15,20);break;
@@ -373,7 +388,7 @@ public final class MainActivity extends Activity {
     void dashboard(int target){
         page(target,screen>target);
         top.setBackgroundColor(BG);add(top,bold(TABS[target],24,INK),1);
-        tool(4,"搜索与选题",()->chooser("",""));
+        tool(7,"搜索与选题",()->chooser("",""));
         tool(6,"AI 设置",()->tutor.configure(()->{if(screen==ASSIST)dashboard(ASSIST);}));
         for(int i=0;i<TABS.length;i++){
             int tab=i,tint=i==target?TEAL:MUTED;
@@ -399,6 +414,8 @@ public final class MainActivity extends Activity {
             }
             section("专题进度","全部专题  ›",()->{years=false;offsets[LIBRARY]=0;dashboard(LIBRARY);});
             topicList(5);
+        }else if(target==KNOWLEDGE){
+            course.contents();
         }else if(target==LIBRARY){
             LinearLayout tabs=card(body,true,0xffeaeaf2,2);
             for(String name:new String[]{"专题","年份"}){
