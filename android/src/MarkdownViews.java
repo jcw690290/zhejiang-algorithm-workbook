@@ -102,7 +102,7 @@ final class MarkdownViews {
         "(#[^\\n]*)|(\"[^\"\\n]*+\"|'[^'\\n]*+')|"+
         "\\b(def|return|if|else|elif|for|while|break|continue|in|is|not|and|or|import|from|as|class|pass|try|except|with|True|False|None)\\b"+
         "|\\b(print|range|len|int|str|list|dict|input|sum|enumerate|min|max|sorted)\\b|\\b[0-9]+\\b");
-    private static CharSequence python(String code,String language){
+    static CharSequence python(String code,String language){
         if(!language.matches("(?i)py|python3?")||code.length()>12000)return code;
         SpannableString s=new SpannableString(code);
         Matcher m=PY.matcher(code);

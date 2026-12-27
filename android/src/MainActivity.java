@@ -15,8 +15,8 @@ import java.util.*;
 import static android.view.ViewGroup.LayoutParams.*;
 
 public final class MainActivity extends Activity {
-    static final int INK=0xff132c42, TEAL=0xff00786d, SOFT=0xffdbf4ec,
-        PAPER=0xffffffff, BG=0xfff2f5f6, MUTED=0xff526a7a, GOLD=0xff9a5005;
+    static final int INK=0xff191a26, TEAL=0xff514bd9, SOFT=0xffeeedff, GREEN=0xff11835e,
+        PAPER=0xffffffff, BG=0xfff6f7fb, MUTED=0xff626478, GOLD=0xffa45509;
     SharedPreferences prefs;
     JSONObject book;
     final List<JSONObject> all=new ArrayList<>(), queue=new ArrayList<>();
@@ -24,9 +24,8 @@ public final class MainActivity extends Activity {
     LinearLayout body, top, footer;
     ScrollView reader;
     FrameLayout pages;
-    static final int HOME=0, TOPICS=1, YEARS=2, STUDY=3;
     int screen=HOME, origin=HOME;
-    final int[] offsets=new int[3];
+    final int[] offsets=new int[4];
 
 
     TextView flag, learned;
@@ -51,11 +50,11 @@ public final class MainActivity extends Activity {
     }
     void style(TextView v,int bg,int fg){
         v.setTextColor(fg);
-        v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x23008077),fill(bg,9),null));
+        v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x205655e7),fill(bg,12),null));
     }
     TextView button(String label,Runnable action){
         TextView v=text(label,14,INK);
-        v.setGravity(Gravity.CENTER);v.setMinHeight(dp(42));v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setGravity(Gravity.CENTER);v.setMinHeight(dp(46));v.setTypeface(Typeface.DEFAULT_BOLD);
         style(v,BG,INK);v.setOnClickListener(x->action.run());v.setFocusable(true);return v;
     }
     void add(LinearLayout row,View v,float weight){
@@ -77,9 +76,13 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
         prefs=getSharedPreferences("nativeBook",MODE_PRIVATE);
-        getWindow().setStatusBarColor(INK);getWindow().setNavigationBarColor(INK);
+        int flags=0;
+        if(Build.VERSION.SDK_INT>=23)flags|=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if(Build.VERSION.SDK_INT>=26)flags|=View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+        getWindow().setNavigationBarColor(Build.VERSION.SDK_INT>=26?PAPER:INK);
         LinearLayout root=box(false);root.setBackgroundColor(PAPER);
-        top=box(true);top.setPadding(dp(6),dp(4),dp(6),dp(4));top.setBackgroundColor(INK);
+        top=box(true);top.setPadding(dp(14),dp(4),dp(6),dp(4));top.setBackgroundColor(INK);
         root.addView(top);
         pages=new FrameLayout(this);pages.setBackgroundColor(BG);
         root.addView(pages,new LinearLayout.LayoutParams(MATCH_PARENT,0,1));
@@ -120,10 +123,11 @@ public final class MainActivity extends Activity {
         }
         if(target==STUDY && screen!=STUDY)origin=screen;
         screen=target;
+        getWindow().setStatusBarColor(Build.VERSION.SDK_INT>=23?(screen==STUDY?PAPER:BG):INK);
         top.removeAllViews();footer.removeAllViews();
         ScrollView next=new ScrollView(this);
         next.setFillViewport(true);next.setBackgroundColor(target==STUDY?PAPER:BG);
-        body=box(false);body.setPadding(dp(12),dp(10),dp(12),dp(16));
+        body=box(false);body.setFocusableInTouchMode(true);body.setPadding(dp(16),dp(8),dp(16),dp(24));
         next.addView(body);reader=next;
         pages.addView(next,MATCH_PARENT,MATCH_PARENT);
         if(target!=STUDY)next.addOnLayoutChangeListener(new View.OnLayoutChangeListener(){
@@ -146,12 +150,13 @@ public final class MainActivity extends Activity {
         page(STUDY,screen==STUDY&&queue.indexOf(item)<queue.indexOf(q));q=item;
         prefs.edit().putString("last",id()).putString("filter",filter).putString("term",term).apply();
         int index=queue.indexOf(q);
-        TextView catalog=button("‹ 返回",this::back);style(catalog,0xff27445d,PAPER);
-        add(top,catalog,1.1f);
-        TextView date=text(q.optString("paper")+" · 第"+q.optInt("number")+"题",14,PAPER);
-        date.setGravity(Gravity.CENTER);add(top,date,2.7f);
-        TextView ai=button("AI 助教",()->tutor.open(q));style(ai,0xff27445d,0xff79f2d9);add(top,ai,1.2f);
-        TextView title=text(q.optString("title"),18,INK);title.setTypeface(Typeface.DEFAULT_BOLD);body.addView(title);
+        top.setBackgroundColor(PAPER);
+        tool(5,"返回",this::back);
+        TextView date=button(q.optString("paper")+"   ·   第 "+q.optInt("number")+" 题  ﹀",this::choose);
+        style(date,PAPER,INK);add(top,date,1);
+        tool(ASSIST,"AI 助教",()->tutor.open(q));
+        body.addView(meter(index+1,queue.size(),TEAL,SOFT),MATCH_PARENT,dp(3));space(body,12);
+        body.addView(bold(q.optString("title"),21,INK));space(body,4);
         HorizontalScrollView tags=new HorizontalScrollView(this);
         LinearLayout chips=box(true);
         JSONArray topics=q.optJSONArray("topics");
@@ -164,14 +169,16 @@ public final class MainActivity extends Activity {
         blocks(body,q.optJSONArray("statement"));
         space(body,8);
         if(q.optInt("number")==15)draft();else choices();
+        space(body,12);
         LinearLayout marks=box(true);
         flag=button("",()->mark("review"));learned=button("",()->mark("done"));
         add(marks,flag,1);add(marks,learned,1);body.addView(marks);updateMarks();
+        space(body,10);
         fold("参考答案","answer");fold("逐步执行","trace");fold("教学解析","explanation");fold("原题解析","original");
-        body.addView(button("题目来源与许可",this::credits));
+        TextView info=button("题目来源与许可",this::credits);style(info,PAPER,MUTED);info.setTextSize(12);body.addView(info);
         TextView prev=button("‹ 上一题",()->show(queue.get(index-1)));
         TextView next=button("下一题 ›",()->show(queue.get(index+1)));
-        style(next,TEAL,PAPER);
+        style(next,TEAL,PAPER);style(prev,PAPER,INK);
         if(index==0){prev.setEnabled(false);prev.setAlpha(.35f);}
         if(index==queue.size()-1){next.setEnabled(false);next.setAlpha(.35f);}
         add(footer,prev,1);
@@ -179,6 +186,38 @@ public final class MainActivity extends Activity {
         progress.setMaxLines(1);progress.setEllipsize(TextUtils.TruncateAt.END);progress.setTextSize(12);
         style(progress,PAPER,MUTED);add(footer,progress,1.45f);add(footer,next,1);
         progress.setContentDescription("选题 "+filter+" 第"+(index+1)+"题，共"+queue.size()+"题");
+    }
+    float startX,startY;
+    long downAt;
+    boolean swiping;
+    boolean scrollTarget(View view,int x,int y){
+        Rect bounds=new Rect();
+        if(!view.getGlobalVisibleRect(bounds)||!bounds.contains(x,y))return false;
+        if(view instanceof HorizontalScrollView||view instanceof EditText)return true;
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++)if(scrollTarget(group.getChildAt(i),x,y))return true;
+        }
+        return false;
+    }
+    @Override public boolean dispatchTouchEvent(MotionEvent event){
+        int action=event.getActionMasked();
+        if(action==MotionEvent.ACTION_DOWN){
+            startX=event.getRawX();startY=event.getRawY();downAt=event.getEventTime();
+            Rect bounds=new Rect();
+            swiping=screen==STUDY&&reader.getGlobalVisibleRect(bounds)&&bounds.contains((int)startX,(int)startY)
+                &&!scrollTarget(reader,(int)startX,(int)startY);
+        }
+        float dx=event.getRawX()-startX,dy=Math.abs(event.getRawY()-startY);
+        if(event.getPointerCount()>1||dy>dp(45)||event.getEventTime()-downAt>450)swiping=false;
+        if(swiping&&screen==STUDY&&action==MotionEvent.ACTION_UP&&Math.abs(dx)>Math.max(dp(85),dy*3)){
+            int to=queue.indexOf(q)+(dx<0?1:-1);
+            if(to>=0&&to<queue.size()){
+                MotionEvent cancel=MotionEvent.obtain(event);cancel.setAction(MotionEvent.ACTION_CANCEL);
+                super.dispatchTouchEvent(cancel);cancel.recycle();show(queue.get(to));return true;
+            }
+        }
+        return super.dispatchTouchEvent(event);
     }
     void back(){
         if(screen==STUDY)dashboard(origin);
@@ -204,110 +243,198 @@ public final class MainActivity extends Activity {
     TextView bold(String label,int size,int color){
         TextView v=text(label,size,color);v.setTypeface(Typeface.DEFAULT_BOLD);return v;
     }
-    View symbol(int type){
+    static final int HOME=0, LIBRARY=1, REVIEW=2, ASSIST=3, STUDY=4;
+    static final String[] TABS={"学习","题库","复习","助教"};
+    boolean years;
+    View icon(int type,int color){
         return new View(this){
-            final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
             @Override protected void onDraw(Canvas c){
-                int fg=type==0?TEAL:type==1?0xff3d60ae:GOLD;
-                c.scale(getWidth()/48f,getHeight()/48f);
-                p.setStyle(Paint.Style.FILL);p.setColor(type==0?SOFT:type==1?0xffe7edff:0xffffedda);
-                c.drawRoundRect(0,0,48,48,14,14,p);
-                p.setColor(fg);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(2.5f);
-                if(type==0){
-                    for(int x:new int[]{12,26})for(int y:new int[]{12,26})
-                        c.drawRoundRect(x,y,x+10,y+10,3,3,p);
-                }else if(type==1){
-                    p.setStyle(Paint.Style.STROKE);c.drawRoundRect(12,14,36,35,4,4,p);
-                    c.drawLine(12,21,36,21,p);
-                    for(int x:new int[]{18,30})c.drawLine(x,11,x,17,p);
-                    p.setStyle(Paint.Style.FILL);c.drawCircle(19,27,2,p);c.drawCircle(25,27,2,p);
-                }else{
-                    p.setStyle(Paint.Style.STROKE);c.drawArc(12,12,36,36,205,290,false,p);
-                    c.drawLine(12,11,12,20,p);c.drawLine(12,20,20,20,p);
-                    c.drawLine(24,17,24,25,p);c.drawLine(24,25,29,28,p);
+                float scale=Math.min(getWidth(),getHeight())/24f;
+                c.translate((getWidth()-24*scale)/2,(getHeight()-24*scale)/2);c.scale(scale,scale);
+                Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+                p.setColor(color);p.setStrokeWidth(1.8f);p.setStyle(Paint.Style.STROKE);
+                p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+                Path path=new Path();
+                switch(type){
+                    case HOME:
+                        path.moveTo(3,10);path.lineTo(12,3);path.lineTo(21,10);path.lineTo(21,21);
+                        path.lineTo(15,21);path.lineTo(15,14);path.lineTo(9,14);path.lineTo(9,21);
+                        path.lineTo(3,21);path.close();break;
+                    case LIBRARY:
+                        c.drawRoundRect(3,3,8,21,1,1,p);c.drawRoundRect(9,3,14,21,1,1,p);
+                        c.rotate(-12,18,12);c.drawRoundRect(16,4,20,21,1,1,p);break;
+                    case REVIEW:
+                        c.drawArc(3,3,21,21,195,320,false,p);path.moveTo(3,4);path.lineTo(3,10);
+                        path.lineTo(9,10);path.moveTo(12,7);path.lineTo(12,12);path.lineTo(15,14);break;
+                    case ASSIST:
+                        path.moveTo(10,4);path.quadTo(11,12,19,13);path.quadTo(11,14,10,22);
+                        path.quadTo(9,14,1,13);path.quadTo(9,12,10,4);
+                        c.drawLine(18,2,18,8,p);c.drawLine(15,5,21,5,p);break;
+                    case 4:
+                        c.drawCircle(10,10,7,p);c.drawLine(15,15,21,21,p);break;
+                    case 5:
+                        path.moveTo(15,4);path.lineTo(7,12);path.lineTo(15,20);break;
+                    default:
+                        for(int i=0;i<3;i++){
+                            int y=5+7*i,x=i==1?16:8;
+                            c.drawLine(3,y,x-2,y,p);c.drawCircle(x,y,2,p);c.drawLine(x+2,y,21,y,p);
+                        }
                 }
+                c.drawPath(path,p);
             }
         };
     }
-    void lane(int type,String title,String detail,Runnable action){
-        LinearLayout row=box(true);row.setPadding(dp(14),dp(13),dp(12),dp(13));
-        row.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x2600786d),fill(PAPER,14),null));
-        row.addView(symbol(type),dp(44),dp(44));row.addView(new Space(this),dp(9),1);
-        LinearLayout labels=box(false);
-        labels.addView(bold(title,17,INK));labels.addView(text(detail,12,MUTED));add(row,labels,1);
-        row.addView(text("›",24,TEAL));row.setOnClickListener(v->action.run());row.setFocusable(true);
-        body.addView(row);space(body,10);
+    void tap(View v,int color,int radius,Runnable action){
+        v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x215655e7),fill(color,radius),null));
+        v.setFocusable(true);v.setOnClickListener(x->action.run());
+    }
+    void tool(int type,String desc,Runnable action){
+        FrameLayout frame=new FrameLayout(this);
+        frame.addView(icon(type,INK),new FrameLayout.LayoutParams(dp(22),dp(22),Gravity.CENTER));
+        frame.setContentDescription(desc);tap(frame,Color.TRANSPARENT,22,action);
+        top.addView(frame,dp(46),dp(46));
+    }
+    LinearLayout card(LinearLayout parent,boolean horizontal,int color,int pad){
+        LinearLayout panel=box(horizontal);panel.setBackground(fill(color,18));
+        panel.setPadding(dp(pad),dp(pad),dp(pad),dp(pad));parent.addView(panel);return panel;
+    }
+    void section(String title,String link,Runnable action){
+        space(body,12);LinearLayout line=box(true);body.addView(line);
+        add(line,bold(title,17,INK),1);
+        if(action!=null){
+            TextView more=button(link,action);style(more,BG,TEAL);more.setTextSize(13);line.addView(more);
+        }
+        space(body,4);
+    }
+    View meter(int n,int total,int tint,int track){
+        return new View(this){
+            protected void onDraw(Canvas c){
+                Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);float h=getHeight();
+                p.setColor(track);c.drawRoundRect(0,0,getWidth(),h,h/2,h/2,p);
+                p.setColor(tint);if(n>0)c.drawRoundRect(0,0,getWidth()*n/(float)total,h,h/2,h/2,p);
+            }
+        };
+    }
+    void resumeCard(JSONObject item,String label,Runnable action){
+        LinearLayout panel=card(body,true,TEAL,15);
+        GradientDrawable gradient=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{0xff4741c9,0xff6860ef});gradient.setCornerRadius(dp(20));
+        tap(panel,TEAL,20,action);
+        panel.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ffffff),gradient,null));
+        LinearLayout left=box(false);add(panel,left,1);
+        left.addView(text(item.optString("paper")+"   /   第 "+item.optInt("number")+" 题",13,0xffe6e6ff));
+        left.addView(bold(item.optString("title"),20,PAPER));space(left,12);
+        TextView go=bold(label+"   →",14,TEAL);go.setBackground(fill(PAPER,20));
+        go.setPadding(dp(16),dp(9),dp(16),dp(9));left.addView(go,WRAP_CONTENT,WRAP_CONTENT);
+        panel.addView(new View(this){
+            protected void onDraw(Canvas c){
+                c.scale(getWidth()/84f,getHeight()/100f);
+                Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setStrokeWidth(2);
+                p.setColor(0x90ffffff);c.drawLines(new float[]{42,17,15,52,42,17,69,52,15,52,42,86,69,52,42,86},p);
+                p.setColor(0xffc7c3ff);c.drawCircle(15,52,10,p);c.drawCircle(69,52,10,p);
+                p.setColor(0xffadf2df);c.drawCircle(42,86,10,p);
+                c.rotate(45,42,17);p.setColor(PAPER);c.drawRoundRect(31,6,53,28,4,4,p);
+            }
+        },dp(84),dp(100));
+    }
+    void topicList(int limit){
+        Set<String> names=new LinkedHashSet<>();
+        for(JSONObject item:all){
+            JSONArray tags=item.optJSONArray("topics");
+            for(int i=0;i<tags.length();i++)names.add(tags.optString(i));
+        }
+        LinearLayout list=card(body,false,PAPER,6);
+        int index=0;
+        for(String name:names){
+            if(index++>=limit)break;
+            List<JSONObject> set=matches(name,"");int n=mastered(set);
+            LinearLayout row=box(true);list.addView(row);row.setMinimumHeight(dp(54));
+            tap(row,PAPER,12,()->startGroup(name));
+            add(row,text(name,15,INK),1);
+            row.addView(meter(n,set.size(),n==set.size()?GREEN:TEAL,0xffebebf5),dp(58),dp(5));
+            TextView count=text(n+" / "+set.size(),12,MUTED);count.setGravity(Gravity.END);
+            row.addView(count,dp(62),WRAP_CONTENT);
+        }
+    }
+    void questionList(List<JSONObject> items,boolean chat){
+        LinearLayout list=card(body,false,PAPER,6);
+        for(JSONObject item:items){
+            LinearLayout row=box(true);list.addView(row);row.setMinimumHeight(dp(68));
+            LinearLayout labels=box(false);add(row,labels,1);
+            labels.addView(text(item.optString("paper")+"  ·  第 "+item.optInt("number")+" 题",12,MUTED));
+            labels.addView(bold(item.optString("title"),15,INK));
+            row.addView(text("›",22,MUTED));
+            tap(row,PAPER,12,()->{
+                if(chat)tutor.open(item);
+                else{queue.clear();queue.addAll(items);term="";filter="待复习";show(item);}
+            });
+        }
     }
     void dashboard(int target){
         page(target,screen>target);
-        if(target==HOME){
-            TextView brand=bold("浙江选考 · 信息技术",16,PAPER);add(top,brand,3);
-        }else{
-            TextView back=button("‹ 首页",this::back);style(back,0xff27445d,PAPER);add(top,back,1.1f);
-            TextView title=bold(target==TOPICS?"按专题":"按年份",15,PAPER);title.setGravity(Gravity.CENTER);add(top,title,2.7f);
+        top.setBackgroundColor(BG);add(top,bold(TABS[target],24,INK),1);
+        tool(4,"搜索与选题",()->chooser("",""));
+        tool(6,"AI 设置",()->tutor.configure(()->{if(screen==ASSIST)dashboard(ASSIST);}));
+        for(int i=0;i<TABS.length;i++){
+            int tab=i,tint=i==target?TEAL:MUTED;
+            LinearLayout nav=box(false);nav.setGravity(Gravity.CENTER);
+            nav.setPadding(0,dp(4),0,0);nav.addView(icon(i,tint),dp(23),dp(23));
+            nav.addView(i==target?bold(TABS[i],12,tint):text(TABS[i],12,tint),WRAP_CONTENT,WRAP_CONTENT);
+            tap(nav,PAPER,16,()->{if(screen!=tab)dashboard(tab);else reader.smoothScrollTo(0,0);});
+            nav.setSelected(i==target);add(footer,nav,1);
         }
-        TextView config=button("AI 设置",()->tutor.configure(null));style(config,0xff27445d,0xff79f2d9);add(top,config,1.2f);
-        int n=mastered(all),due=matches("待复习","").size();
+        List<JSONObject> due=matches("待复习","");
+        int n=mastered(all);
         if(target==HOME){
-            LinearLayout stats=box(false);stats.setBackground(fill(INK,15));
-            stats.setPadding(dp(12),dp(11),dp(12),dp(13));
-            LinearLayout line=box(true);
-            add(line,bold("已掌握  "+n+" / "+all.size(),17,PAPER),1.5f);
-            TextView remaining=text(due+" 题待复习",13,0xff94ebd4);remaining.setGravity(Gravity.END);
-            add(line,remaining,1);stats.addView(line);
-            View bar=new View(this){
-                final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-                @Override protected void onDraw(Canvas c){
-                    float step=getWidth()/(float)all.size();
-                    for(int i=0;i<all.size();i++){
-                        String status=state(all.get(i));
-                        paint.setColor(status.equals("done")?0xff58e2bd:status.equals("review")?0xffffbd63:0xff3c566d);
-                        c.drawRoundRect(i*step,0,(i+1)*step-dp(2),getHeight(),dp(2),dp(2),paint);
-                    }
-                }
-            };
-            space(stats,8);stats.addView(bar,MATCH_PARENT,dp(12));space(stats,6);
-            stats.addView(text("绿 · 已掌握      橙 · 待复习      灰 · 未标记",12,0xffd3e0e7));
-            body.addView(stats);space(body,14);
-            lane(0,"按专题","17 个考点 · "+all.size()+" 道真题",()->dashboard(TOPICS));
-            lane(1,"按年份","2023 — 2026 · 8 次选考",()->dashboard(YEARS));
-            String review=due>0?"待复习":n<all.size()?"未掌握":"全部";
-            lane(2,"开始复习",due>0?due+" 道错题与标记题":
-                n<all.size()?"暂无错题，从 "+(all.size()-n)+" 道未掌握题开始":"全部已掌握，再练一轮",()->startGroup(review));
-        }else if(target==TOPICS){
-            Set<String> names=new LinkedHashSet<>();
-            for(JSONObject item:all){
-                JSONArray tags=item.optJSONArray("topics");
-                for(int i=0;i<tags.length();i++)names.add(tags.optString(i));
+            resumeCard(q,prefs.contains("last")?"继续练习":"开始练习",()->show(q));
+            space(body,12);
+            LinearLayout stats=card(body,true,PAPER,10);
+            String[] labels={"已掌握","待复习","未标记"};
+            int[] counts={n,due.size(),all.size()-n-due.size()},colors={GREEN,GOLD,INK};
+            for(int i=0;i<3;i++){
+                int j=i;LinearLayout stat=box(false);stat.setGravity(Gravity.CENTER);
+                stat.addView(bold(""+counts[i],23,colors[i]),WRAP_CONTENT,WRAP_CONTENT);
+                stat.addView(text(labels[i],13,MUTED),WRAP_CONTENT,WRAP_CONTENT);
+                tap(stat,PAPER,12,()->{if(j==1)dashboard(REVIEW);else chooser(labels[j],"");});add(stats,stat,1);
             }
-            for(String name:names){
-                List<JSONObject> set=matches(name,"");
-                LinearLayout row=box(true);row.setBackground(fill(PAPER,10));row.setMinimumHeight(dp(50));
-                row.setPadding(dp(6),0,dp(6),0);add(row,bold(name,14,INK),2);
-                row.addView(text(mastered(set)+" / "+set.size()+" 已掌握  ›",12,TEAL));
-                row.setOnClickListener(v->startGroup(name));body.addView(row);space(body,5);
+            section("专题进度","全部专题  ›",()->{years=false;offsets[LIBRARY]=0;dashboard(LIBRARY);});
+            topicList(5);
+        }else if(target==LIBRARY){
+            LinearLayout tabs=card(body,true,0xffeaeaf2,2);
+            for(String name:new String[]{"专题","年份"}){
+                boolean year=name.equals("年份"),active=year==years;
+                TextView tab=button(name,()->{if(years!=year){years=year;reader.scrollTo(0,0);dashboard(LIBRARY);}});
+                style(tab,active?PAPER:0xffeaeaf2,active?TEAL:MUTED);add(tabs,tab,1);
+            }
+            space(body,12);
+            if(!years)topicList(Integer.MAX_VALUE);
+            else for(String year:new String[]{"2026","2025","2024","2023"}){
+                LinearLayout panel=card(body,false,PAPER,10);
+                TextView heading=bold(year+" 年   ›",17,INK);heading.setOnClickListener(v->startGroup(year));
+                panel.addView(heading);LinearLayout papers=box(true);panel.addView(papers);
+                for(String month:new String[]{"6","1"}){
+                    String paper=year+"年"+month+"月";List<JSONObject> group=matches(paper,"");
+                    if(!group.isEmpty())add(papers,button(month+" 月    "+mastered(group)+" / "+group.size(),()->startGroup(paper)),1);
+                }
+                space(body,10);
+            }
+        }else if(target==REVIEW){
+            if(due.isEmpty()){
+                body.addView(bold("没有待复习的题目",18,INK));
+                body.addView(text("答错或在题目中标星后，会出现在这里。",14,MUTED));space(body,14);
+                resumeCard(n==all.size()?all.get(0):matches("未掌握","").get(0),n==all.size()?"重新练习":"练习未掌握题",()->startGroup(n==all.size()?"全部":"未掌握"));
+            }else{
+                resumeCard(due.get(0),"开始复习",()->startGroup("待复习"));
+                section("错题与标记  ·  "+due.size(),null,null);questionList(due,false);
             }
         }else{
-            for(String year:new String[]{"2026","2025","2024","2023"}){
-                LinearLayout card=box(false);card.setBackground(fill(PAPER,12));card.setPadding(dp(8),dp(6),dp(8),dp(8));
-                LinearLayout line=box(true);add(line,bold(year+" 年",17,INK),1);line.addView(text("全年 8 题  ›",13,TEAL));
-                line.setOnClickListener(v->startGroup(year));card.addView(line);
-                LinearLayout papers=box(true);
-                for(JSONObject exam:all){
-                    String date=exam.optString("date");
-                    if(exam.optInt("number")!=10||!date.startsWith(year))continue;
-                    String month=date.substring(4),paper=exam.optString("paper");
-                    List<JSONObject> group=matches(paper,"");
-                    add(papers,button(Integer.parseInt(month)+" 月   "+mastered(group)+" / "+group.size(),()->startGroup(paper)),1);
-                }
-                card.addView(papers);body.addView(card);space(body,9);
-            }
+            resumeCard(q,"问这道题",()->tutor.open(q));
+            List<JSONObject> chats=new ArrayList<>();
+            for(JSONObject item:all)if(tutor.hasChat(item))chats.add(item);
+            section(chats.isEmpty()?"选择一道真题提问":"本次对话","选择其他题  ›",()->chooser("","",true));
+            questionList(chats.isEmpty()?all:chats,true);
         }
-        TextView search=button("全部选题",()->chooser("",""));add(footer,search,1);
-        TextView resume=button((prefs.contains("last")?"继续  ":"练习  ")+q.optString("paper")+" · "+q.optInt("number"),()->show(q));
-        style(resume,TEAL,PAPER);add(footer,resume,2.3f);
     }
-
     void credits(){
         new AlertDialog.Builder(this).setTitle("来源与许可").setMessage(book.optString("credits")+"\n\n"+q.optString("url")+
             "\n\n自有代码采用 MIT。试题、配图和原解析保留原权利。\n\n"+book.optString("license"))
@@ -316,13 +443,13 @@ public final class MainActivity extends Activity {
     void updateMarks(){
         boolean review="review".equals(state(q)),done="done".equals(state(q));
         flag.setText(review?"★ 已加入复习":"☆ 待复习");learned.setText(done?"✓ 已掌握":"标记掌握");
-        style(flag,review?0xffffefdb:BG,review?GOLD:MUTED);style(learned,done?SOFT:BG,done?TEAL:MUTED);
+        style(flag,review?0xffffefdb:BG,review?GOLD:MUTED);style(learned,done?0xffe0f7ed:BG,done?GREEN:MUTED);
     }
     void mark(String s){save(id()+".state",s.equals(state(q))?"":s);updateMarks();}
     void draft(){
         String key=id()+".draft";
         EditText v=new EditText(this);v.setHint("填写各小题答案或草稿");v.setMinLines(3);
-        v.setTextSize(15);v.setGravity(Gravity.TOP);v.setText(prefs.getString(key,""));
+        v.setBackground(fill(BG,14));v.setPadding(dp(14),dp(12),dp(14),dp(12));v.setTextSize(15);v.setGravity(Gravity.TOP);v.setText(prefs.getString(key,""));
         watch(v,new Change(){public void afterTextChanged(Editable s){save(key,s.toString());}});
         body.addView(v);
     }
@@ -337,9 +464,9 @@ public final class MainActivity extends Activity {
             for(int i=0;i<4;i++){
                 TextView v=(TextView)row.getChildAt(i);
                 boolean active=selected.contentEquals(v.getText());
-                style(v,active?(checked&&!right?0xffb54833:TEAL):BG,active?PAPER:INK);
+                style(v,active?(checked?(right?GREEN:0xffc13447):TEAL):BG,active?PAPER:INK);
             }
-            feedback.setText(checked?(right?"回答正确":"回答有误，已加入复习"):"");
+            feedback.setTextColor(right?GREEN:0xffc13447);feedback.setText(checked?(right?"回答正确":"回答有误，已加入复习"):"");
             feedback.setVisibility(checked?View.VISIBLE:View.GONE);
         };
         for(String option:new String[]{"A","B","C","D"})add(row,button(option,()->{
@@ -351,12 +478,12 @@ public final class MainActivity extends Activity {
             if(!choice.equals(q.optString("answer")))save(id()+".state","review");
             else if(!state(q).equals("review"))save(id()+".state","done");
             prefs.edit().putBoolean(key+".checked",true).apply();refresh.run();updateMarks();
-        });style(check,INK,PAPER);add(row,check,1.5f);refresh.run();
+        });style(check,TEAL,PAPER);add(row,check,1.5f);refresh.run();
     }
     void fold(String name,String key){
         LinearLayout section=box(false);section.setVisibility(View.GONE);
         TextView toggle=button("＋  "+name,()->{});
-        toggle.setGravity(Gravity.CENTER_VERTICAL);toggle.setPadding(dp(12),0,0,0);
+        style(toggle,PAPER,INK);toggle.setGravity(Gravity.CENTER_VERTICAL);toggle.setPadding(dp(12),0,0,0);
         toggle.setOnClickListener(v->{
             boolean open=section.getVisibility()==View.GONE;
             if(open&&section.getChildCount()==0){
@@ -364,10 +491,28 @@ public final class MainActivity extends Activity {
                 else if("trace".equals(key))trace(section,q.optJSONObject(key));
                 else blocks(section,q.optJSONArray(key));
             }
+            if(open){section.setAlpha(0);section.animate().alpha(1).setDuration(180).start();}
             toggle.setText((open?"－  ":"＋  ")+name);
             section.setVisibility(open?View.VISIBLE:View.GONE);
         });
         space(body,6);body.addView(toggle);body.addView(section);
+    }
+    static final java.util.regex.Pattern BLANK=java.util.regex.Pattern.compile("_{3,}[①②③]_{3,}|_{6,}");
+    void snippet(LinearLayout row,String line){
+        TextView code=text("",14,0xfff4f5ff);code.setTypeface(Typeface.MONOSPACE);
+        code.setText(MarkdownViews.python(line,"python"));code.setPadding(0,0,dp(3),0);
+        row.addView(code);
+    }
+    void blank(LinearLayout row,String key,String token){
+        EditText input=new EditText(this);
+        String label=token.replace("_","");
+        input.setHint(label.isEmpty()?"方框":label);input.setHintTextColor(0xff514bd9);
+        input.setContentDescription("填写代码 "+input.getHint());
+        input.setSingleLine(true);input.setTextSize(14);input.setTypeface(Typeface.MONOSPACE);
+        input.setTextColor(INK);input.setBackground(fill(SOFT,6));input.setPadding(dp(8),dp(6),dp(8),dp(6));
+        input.setMinWidth(dp(100));input.setMaxWidth(dp(260));input.setText(prefs.getString(key,""));
+        watch(input,new Change(){public void afterTextChanged(Editable s){save(key,s.toString());}});
+        row.addView(input);
     }
     void blocks(LinearLayout dest,JSONArray blocks){
         for(int i=0;i<blocks.length();i++){
@@ -384,15 +529,37 @@ public final class MainActivity extends Activity {
                 continue;
             }
             if("code".equals(kind)){
-                HorizontalScrollView strip=new HorizontalScrollView(this);strip.setBackground(fill(INK,9));
-                TextView code=text(s,14,0xffedfff9);code.setTypeface(Typeface.MONOSPACE);
-                code.setTextIsSelectable(true);code.setPadding(dp(12),dp(10),dp(12),dp(10));
-                strip.addView(code);dest.addView(strip);space(dest,4);continue;
+                space(dest,6);
+                LinearLayout panel=card(dest,false,0xff202136,6);
+                LinearLayout header=box(true);panel.addView(header);
+                add(header,bold("Python",12,0xffc6c4fa),1);
+                TextView copy=button("复制",()->new MarkdownViews(this).copy("代码",s));
+                style(copy,0xff202136,0xffd8d9eb);copy.setTextSize(12);copy.setMinHeight(dp(32));header.addView(copy);
+                HorizontalScrollView strip=new HorizontalScrollView(this);
+                LinearLayout lines=box(false);strip.addView(lines);panel.addView(strip);
+                int number=0;
+                for(String line:s.split("\n",-1)){
+                    int lineNo=++number;
+                    LinearLayout row=box(true);lines.addView(row);
+                    TextView no=text(String.format(Locale.ROOT,"%02d",number),12,0xff999bb6);
+                    no.setTypeface(Typeface.MONOSPACE);row.addView(no);
+                    java.util.regex.Matcher gap=BLANK.matcher(line);
+                    if(dest==body&&q.optInt("number")==15&&gap.find()){
+                        snippet(row,line.substring(0,gap.start()));
+                        blank(row,id()+".blank."+i+"."+lineNo,gap.group());
+                        snippet(row,line.substring(gap.end()));
+                    }else snippet(row,line);
+                    if(!line.trim().isEmpty()){
+                        row.setContentDescription("第 "+lineNo+" 行 "+line+"，点击向助教提问");
+                        tap(row,0xff202136,5,()->tutor.ask(q,"请解释第 "+lineNo+" 行代码的作用："+line.trim()));
+                    }
+                }
+                space(dest,8);continue;
             }
             boolean heading="heading".equals(kind);
-            TextView v=text(s,heading?16:15,heading?TEAL:INK);
+            TextView v=text(s,heading?17:16,heading?TEAL:INK);
             if(heading)v.setTypeface(Typeface.DEFAULT_BOLD);
-            v.setTextIsSelectable(true);dest.addView(v);
+            v.setLineSpacing(dp(4),1.08f);v.setTextIsSelectable(true);dest.addView(v);
         }
     }
     void zoom(Bitmap image){
@@ -428,7 +595,10 @@ public final class MainActivity extends Activity {
             JSONArray cells=rows.optJSONArray(step[0]);
             for(int i=0;i<columns.length();i++){
                 LinearLayout row=box(true);row.setBackgroundColor(i%2==0?BG:PAPER);
-                add(row,text(columns.optString(i),13,MUTED),1);add(row,text(cells.optString(i),15,INK),1.7f);
+                boolean changed=step[0]>0&&!cells.optString(i).equals(rows.optJSONArray(step[0]-1).optString(i));
+                if(changed)row.setBackgroundColor(SOFT);
+                add(row,text(columns.optString(i),13,MUTED),1);
+                add(row,changed?bold(cells.optString(i),15,TEAL):text(cells.optString(i),15,INK),1.7f);
                 values.addView(row);
             }
         };
@@ -459,6 +629,7 @@ public final class MainActivity extends Activity {
                 ||group.equals(item.optString("paper"))||group.equals(item.optString("date").substring(0,4))
                 ||topics.contains(JSONObject.quote(group))
                 ||(group.equals("待复习")&&"review".equals(state(item)))
+                ||(group.equals("未标记")&&state(item).isEmpty())
                 ||(group.equals("未掌握")&&!"done".equals(state(item)))
                 ||(group.equals("已掌握")&&"done".equals(state(item))))result.add(item);
         }
@@ -475,7 +646,8 @@ public final class MainActivity extends Activity {
         window.setLayout(MATCH_PARENT,(int)(getResources().getDisplayMetrics().heightPixels*.81));return d;
     }
     void choose(){chooser(filter,term);}
-    void chooser(String initial,String search){
+    void chooser(String initial,String search){chooser(initial,search,false);}
+    void chooser(String initial,String search,boolean ask){
         LinearLayout panel=box(false);Dialog dialog=sheet(panel);
         LinearLayout head=box(true);panel.addView(head);
         EditText query=new EditText(this);query.setSingleLine(true);query.setTextSize(15);
@@ -492,7 +664,7 @@ public final class MainActivity extends Activity {
             List<JSONObject> results=matches(group[0],keyword);
             count.setText((group[0].isEmpty()?"全部":group[0])+"   ·   "+results.size()+" 题");
             if(results.isEmpty())list.addView(text("没有匹配题目，试试清空搜索或切回全部。",14,MUTED));
-            if(group[0].isEmpty()&&keyword.isEmpty()){
+            if(!ask&&group[0].isEmpty()&&keyword.isEmpty()){
                 LinearLayout header=box(true);
                 for(String label:new String[]{"考次","第10题","第11题","第12题","第15题"}){
                     TextView h=text(label,12,MUTED);h.setGravity(Gravity.CENTER);add(header,h,1);
@@ -539,6 +711,7 @@ public final class MainActivity extends Activity {
                     "review".equals(status)?GOLD:TEAL),.4f);
                 row.setOnClickListener(v->{
                     dialog.dismiss();
+                    if(ask){tutor.open(item);return;}
                     if(screen==STUDY&&item==q&&filter.equals(group[0])&&term.equals(keyword))return;
                     filter=group[0];term=keyword;queue.clear();queue.addAll(results);show(item);
                 });
