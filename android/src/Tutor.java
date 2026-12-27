@@ -183,43 +183,24 @@ final class Tutor {
         boolean busy;
         final Map<JSONObject,View> replies=new IdentityHashMap<>();
         Session(JSONObject item){this.item=item;id=item.optString("id");}
-        boolean expanded;
-        void resize(boolean full){
-            expanded=full;
-            int h=a.getResources().getDisplayMetrics().heightPixels;
-            dialog.getWindow().setLayout(MATCH_PARENT,full?MATCH_PARENT:(int)(h*.69f));
-        }
+        TutorSheet sheet;
         void resume(){
-            if(!dialog.isShowing())dialog.show();
+            if(!dialog.isShowing())sheet.show();
             if(pending!=null){scroller.removeCallbacks(pending);pending.run();}
             else if(messages.getChildCount()>0)scroller.post(()->scroller.scrollTo(0,messages.getHeight()));
         }
         void open(){
-            LinearLayout panel=a.box(false);dialog=a.sheet(panel);
-            resize(a.getResources().getDisplayMetrics().heightPixels<a.dp(620));
+            LinearLayout panel=a.box(false);sheet=new TutorSheet(a,panel);dialog=sheet.dialog;
             dialog.setOnDismissListener(x->{
                 if(pending!=null)scroller.removeCallbacks(pending);
                 if(a.screen==ASSIST&&!a.isDestroyed()&&active==this)a.dashboard(ASSIST);
             });
-            TextView grip=a.text("━━━━",12,0xffb6b7ca);grip.setGravity(Gravity.CENTER);
-            grip.setContentDescription("切换面板高度");panel.addView(grip);
-            grip.setOnClickListener(v->resize(!expanded));
-            grip.setOnTouchListener(new View.OnTouchListener(){
-                float y;
-                public boolean onTouch(View view,MotionEvent event){
-                    if(event.getActionMasked()==MotionEvent.ACTION_DOWN)y=event.getRawY();
-                    if(event.getActionMasked()==MotionEvent.ACTION_UP){
-                        float dy=event.getRawY()-y;
-                        if(Math.abs(dy)<a.dp(12))view.performClick();
-                        else if(dy>0&&!expanded)dialog.dismiss();
-                        else resize(dy<0);
-                    }
-                    return true;
-                }
-            });
             LinearLayout head=a.box(true);panel.addView(head);
             head.addView(a.icon(ASSIST,TEAL),a.dp(22),a.dp(22));
-            a.add(head,a.bold(item.optString("label"),16,INK),2.4f);
+            TextView title=a.bold(item.optString("label"),16,INK);
+            title.setMinHeight(a.dp(44));title.setGravity(Gravity.CENTER_VERTICAL);
+            title.setOnTouchListener(sheet);title.setOnClickListener(v->sheet.expand());
+            a.add(head,title,2.4f);
             config=a.button("设置",()->configure(this::redraw));a.style(config,PAPER,MUTED);a.add(head,config,1);
             TextView close=a.button("收起",dialog::dismiss);a.style(close,PAPER,TEAL);a.add(head,close,1);
             modelName=a.text("",12,MUTED);panel.addView(modelName);
@@ -256,8 +237,10 @@ final class Tutor {
             send=a.button("发送",()->{if(pending!=null){stop();pending.interrupted("已停止");}else submit(false);});
             a.style(send,TEAL,PAPER);a.add(row,send,1);
             prompt.setBackground(a.fill(BG,15));prompt.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));
-            prompt.setOnFocusChangeListener((v,focused)->{if(focused)resize(true);});
+            prompt.setOnFocusChangeListener((v,focused)->{if(focused)sheet.expand();});
+            prompt.setOnClickListener(v->sheet.expand());
             redraw();
+            sheet.show();
         }
         void redraw(){
             modelName.setText(key.isEmpty()?"点击设置配置模型和 API 密钥":"发送至 "+uriHost(endpoint));
@@ -392,10 +375,10 @@ final class Tutor {
             if(!drill&&question.isEmpty()){status.setText("输入问题或选择一条提示");return;}
             boolean attach=pictures.isChecked();
             if(drill&&!attach&&Practice.images(item)>0){
-                new android.app.AlertDialog.Builder(a).setTitle("这道题包含题图")
+                a.rounded(new android.app.AlertDialog.Builder(a).setTitle("这道题包含题图")
                     .setMessage("仿题可能需要图中的数据。附图会将本题图片发给 "+uriHost(endpoint)+"。")
                     .setNegativeButton("取消",null).setNeutralButton("仅题干",(d,i)->request(true,false,""))
-                    .setPositiveButton("附图生成",(d,i)->{pictures.setChecked(true);request(true,true,"");}).show();
+                    .setPositiveButton("附图生成",(d,i)->{pictures.setChecked(true);request(true,true,"");}));
             }else request(drill,attach,question);
         }
         void request(boolean drill,boolean attach,String question){

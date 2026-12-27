@@ -162,7 +162,7 @@ public final class MainActivity extends Activity {
         JSONArray topics=q.optJSONArray("topics");
         for(int i=0;i<topics.length();i++){
             final String topic=topics.optString(i);
-            TextView chip=text(topic,12,TEAL);chip.setBackground(fill(SOFT,5));
+            TextView chip=text(topic,12,TEAL);chip.setBackground(fill(SOFT,12));chip.setPadding(dp(10),dp(5),dp(10),dp(5));
             chip.setOnClickListener(v->chooser(topic,""));chips.addView(chip);chips.addView(new Space(this),dp(5),1);
         }
         tags.addView(chips);body.addView(tags);space(body,5);
@@ -436,9 +436,9 @@ public final class MainActivity extends Activity {
         }
     }
     void credits(){
-        new AlertDialog.Builder(this).setTitle("来源与许可").setMessage(book.optString("credits")+"\n\n"+q.optString("url")+
+        rounded(new AlertDialog.Builder(this).setTitle("来源与许可").setMessage(book.optString("credits")+"\n\n"+q.optString("url")+
             "\n\n自有代码采用 MIT。试题、配图和原解析保留原权利。\n\n"+book.optString("license"))
-            .setPositiveButton("关闭",null).show();
+            .setPositiveButton("关闭",null));
     }
     void updateMarks(){
         boolean review="review".equals(state(q)),done="done".equals(state(q));
@@ -638,7 +638,7 @@ public final class MainActivity extends Activity {
     Dialog sheet(LinearLayout panel){
         Dialog d=new Dialog(this);d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         Window window=d.getWindow();window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        panel.setBackground(fill(PAPER,16));panel.setPadding(dp(10),dp(10),dp(10),dp(8));
+        panel.setBackground(fill(PAPER,22));panel.setClipToOutline(true);panel.setPadding(dp(10),dp(10),dp(10),dp(8));
         d.setContentView(panel);window.setGravity(Gravity.BOTTOM);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         window.setWindowAnimations(android.R.style.Animation_Dialog);
@@ -651,7 +651,7 @@ public final class MainActivity extends Activity {
         LinearLayout panel=box(false);Dialog dialog=sheet(panel);
         LinearLayout head=box(true);panel.addView(head);
         EditText query=new EditText(this);query.setSingleLine(true);query.setTextSize(15);
-        query.setHint("题号、算法、题干关键词");query.setText(search);add(head,query,3);
+        query.setBackground(fill(BG,14));query.setPadding(dp(14),dp(12),dp(14),dp(12));query.setHint("题号、算法、题干关键词");query.setText(search);add(head,query,3);
         add(head,button("收起",dialog::dismiss),1);
         LinearLayout filters=box(true);panel.addView(filters);
         TextView count=text("",13,MUTED);panel.addView(count);
@@ -703,7 +703,7 @@ public final class MainActivity extends Activity {
             for(JSONObject item:results){
                 String status=state(item);
                 LinearLayout row=box(true);
-                row.setBackgroundColor(item==q?SOFT:list.getChildCount()%2==0?BG:PAPER);
+                row.setBackground(fill(item==q?SOFT:list.getChildCount()%2==0?BG:PAPER,12));
                 String date=item.optString("date");
                 TextView meta=text(date.substring(0,4)+"."+date.substring(4)+"\n第 "+item.optInt("number")+" 题",12,MUTED);
                 add(row,meta,1.1f);add(row,text(item.optString("title"),14,INK),3.2f);
@@ -725,16 +725,56 @@ public final class MainActivity extends Activity {
             for(int j=0;j<ts.length();j++)topics.add(ts.optString(j));
         }
         add(filters,button("全部",()->{group[0]="";query.setText("");refresh.run();}),1);
-        add(filters,button("考次",()->options(dates,group,refresh)),1);
-        add(filters,button("专题",()->options(topics,group,refresh)),1);
-        add(filters,button("题型",()->options(Arrays.asList("选择题","非选择题","已掌握"),group,refresh)),1);
+        add(filters,button("考次",()->options("考次",dates,group,refresh)),1);
+        add(filters,button("专题",()->options("专题",topics,group,refresh)),1);
+        add(filters,button("题型",()->options("题型",Arrays.asList("选择题","非选择题","已掌握"),group,refresh)),1);
         add(filters,button("待复习",()->{group[0]="待复习";refresh.run();}),1.3f);
         watch(query,new Change(){public void afterTextChanged(Editable s){refresh.run();}});
         refresh.run();
     }
-    void options(Collection<String> names,String[] group,Runnable refresh){
-        String[] labels=names.toArray(new String[0]);
-        new AlertDialog.Builder(this).setItems(labels,(d,i)->{group[0]=labels[i];refresh.run();}).show();
+    void rounded(AlertDialog.Builder builder){
+        AlertDialog dialog=builder.create();
+        Window window=dialog.getWindow();
+        window.setBackgroundDrawable(fill(PAPER,22));
+        window.getDecorView().setClipToOutline(true);
+        dialog.show();
+        window.setLayout(Math.min(dp(460),getResources().getDisplayMetrics().widthPixels-dp(36)),WRAP_CONTENT);
+    }
+    void options(String title,Collection<String> names,String[] group,Runnable refresh){
+        Dialog dialog=new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        Window window=dialog.getWindow();
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        window.setDimAmount(.28f);
+        LinearLayout panel=box(false);
+        panel.setBackground(fill(PAPER,24));panel.setClipToOutline(true);
+        panel.setPadding(dp(12),dp(10),dp(12),dp(12));
+        LinearLayout head=box(true);panel.addView(head);
+        add(head,bold(title,18,INK),1);
+        TextView cancel=button("取消",dialog::dismiss);
+        style(cancel,PAPER,MUTED);cancel.setMinWidth(dp(54));head.addView(cancel);
+        ScrollView scroll=new ScrollView(this){
+            @Override protected void onMeasure(int w,int h){
+                int max=Math.round(getResources().getDisplayMetrics().heightPixels*.62f);
+                super.onMeasure(w,MeasureSpec.makeMeasureSpec(Math.min(max,MeasureSpec.getSize(h)),MeasureSpec.AT_MOST));
+            }
+        };
+        LinearLayout list=box(false);scroll.addView(list);panel.addView(scroll);
+        for(String name:names){
+            boolean selected=name.equals(group[0]);
+            TextView row=text(name,16,selected?TEAL:INK);
+            row.setMinHeight(dp(48));row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(14),dp(6),dp(14),dp(6));
+            row.setSelected(selected);
+            if(selected)row.setTypeface(Typeface.DEFAULT_BOLD);
+            tap(row,selected?SOFT:PAPER,14,()->{
+                group[0]=name;dialog.dismiss();refresh.run();
+            });
+            list.addView(row);
+            if(selected)scroll.post(()->scroll.scrollTo(0,Math.max(0,row.getTop()-dp(48))));
+        }
+        dialog.setContentView(panel);dialog.setCanceledOnTouchOutside(true);dialog.show();
+        window.setLayout(Math.min(dp(420),getResources().getDisplayMetrics().widthPixels-dp(36)),WRAP_CONTENT);
     }
     @Override protected void onDestroy(){if(tutor!=null)tutor.destroy();super.onDestroy();}
 }
