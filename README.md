@@ -85,4 +85,4 @@ python3 android/build.py --preview
 
 脚本每次先构建网页，再生成签名预览包 `android/build/preview.apk`。预览包使用独立包名 `com.jcw690290.zjalgorithm.preview`，可以与正式版共存，练习记录彼此独立。本机预览密钥仅供测试，不能用于正式发布。
 
-执行 `python3 android/build.py` 可生成原包名的 `android/build/unsigned.apk`（versionCode 3）。要覆盖安装 v1.1，需用原发布密钥通过 apksigner 签名并验证。请勿提交密钥。更新网页不会自动改变已发布的 APK。
+执行 `python3 android/build.py` 可生成原包名的 `android/build/unsigned.apk`（versionCode 4）。要覆盖安装 v1.1，需用原发布密钥通过 apksigner 签名并验证。请勿提交密钥。更新网页不会自动改变已发布的 APK。
