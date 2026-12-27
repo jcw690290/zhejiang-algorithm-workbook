@@ -4,7 +4,7 @@
 
 面向浙江信息技术选考的单文件静态练习册。覆盖 2023 年 1 月至 2026 年 6 月的 8 次非学考考试，每次第 10、11、12、15 题，共 32 题、17 个交叉专题。
 
-原生 Android 2.0 预览版请见[安卓工程](#安卓工程)。下方 v1.1 的下载链接仍指向旧版。
+原生 Android 2.1 预览版请见[安卓工程](#安卓工程)。下方 v1.1 的下载链接仍指向旧版。
 
 ## 网页版使用
 
@@ -77,11 +77,11 @@ python verify_algorithms.py
 
 ## 安卓工程
 
-[android/](android/) 为 2.0 原生预览版，使用 Java 和 Android Views。APK 内包含题库、演示和题图，运行时无需 WebView 或 JavaScript。网页仍单独提供。
+[android/](android/) 为 2.1 原生预览版，使用 Java 和 Android Views。APK 内包含题库、演示和题图，运行时无需 WebView 或 JavaScript。网页仍单独提供。
 
-- 打开后恢复上次的题目和筛选。点「选题」打开底部选题表，点考次可按试卷练习。可搜索题干、按专题或状态筛选。底栏在当前题组内切题。
+- 首页提供「按专题」「按年份」「开始复习」。优先复习错题与标记题，清单为空时练习未掌握题，全部掌握后可重练整套。底栏可继续上次题目和筛选。点「选题」打开底部选题表，点考次可按试卷练习。可搜索题干、按专题或状态筛选。底栏在当前题组内切题。
 - 在题目下方核对选项、写草稿、标记复习或掌握，展开答案、演示和两层解析。未联网也可做题。
-- AI 助教可使用 OpenRouter、DeepSeek 或自定义 HTTPS 兼容接口。发送时会把当前题目文字和近期本题对话交给所选服务商，不发送题图或草稿。密钥和对话仅在当前 Activity 内存中保留。需要打印或下载原始 Markdown 时请使用网页版。
+- AI 助教可使用 OpenRouter、DeepSeek 或自定义 HTTPS 兼容接口。Android 6 及以上通过 Android Keystore 和 AES-GCM 加密保存接口、模型及密钥，Android 5 仅在内存中使用。题干图片默认不发送，可在提问或生成同类练习时选择附图。详见 [AI 使用说明](AI使用说明.md)。需要打印或下载原始 Markdown 时请使用网页版。
 - 原生版的进度和草稿使用 Android 本地偏好存储，不会自动导入旧版 WebView 或其他浏览器中的记录。建议保留旧应用。
 
 在 Linux 或 macOS 安装 Node.js 22.12+、JDK 17、Python 3、Android SDK Platform 34 和 Build Tools 34.0.0。配置 ANDROID_HOME 后，在仓库根目录执行以下命令。
@@ -95,4 +95,4 @@ python3 android/verify.py
 
 脚本将 Markdown 转为原生内容块，生成签名预览包 `android/build/preview.apk`。包名为 `com.jcw690290.zjalgorithm.nativepreview`，可与 v1.1 及 1.2 系列预览版共存。本机预览密钥仅供测试。验证脚本检查安装包内容与题库是否一致，不代替真机交互测试。
 
-执行 `python3 android/build.py` 生成原包名的 `android/build/unsigned.apk`（versionCode 5）。正式发布需使用原发布密钥签名并验证，且应先处理旧版学习记录的迁移。请勿提交密钥。
+执行 `python3 android/build.py` 生成原包名的 `android/build/unsigned.apk`（versionCode 6）。正式发布需使用原发布密钥签名并验证，且应先处理旧版学习记录的迁移。请勿提交密钥。

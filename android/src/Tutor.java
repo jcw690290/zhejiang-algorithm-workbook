@@ -4,124 +4,304 @@ import android.app.Dialog;
 import android.text.InputType;
 import android.view.*;
 import android.widget.*;
+import android.util.Base64;
 import java.io.*;
-import java.net.URL;
+import java.net.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.*;
 import static android.view.ViewGroup.LayoutParams.*;
+import static com.jcw690290.zjalgorithm.MainActivity.*;
 
-/** User-supplied credentials and question conversations live only in this activity. */
 final class Tutor {
     private final MainActivity a;
+    private final Vault vault;
     private String endpoint="https://openrouter.ai/api/v1", model="openrouter/auto", key="";
-    private volatile HttpsURLConnection connection;
+    private final ExecutorService storage=Executors.newSingleThreadExecutor();
+    private boolean loading=true, unreadable;
+    private final AtomicReference<HttpsURLConnection> connection=new AtomicReference<>();
     private volatile int generation;
-    private final java.util.Map<String,JSONArray> histories=new java.util.HashMap<>();
-    Tutor(MainActivity activity){a=activity;}
+    private final Map<String,JSONArray> histories=new HashMap<>();
+    private final Map<String,JSONObject> exercises=new HashMap<>();
+
+    Tutor(MainActivity activity){
+        a=activity;vault=new Vault(a);
+        storage.execute(()->{
+            try{
+                JSONObject saved=vault.load();
+                if(saved!=null){
+                    String base=saved.getString("url"),name=saved.getString("model"),token=saved.getString("token");
+                    a.runOnUiThread(()->{endpoint=base;model=name;key=token;});
+                }
+            }catch(Exception e){a.runOnUiThread(()->unreadable=true);}
+            finally{a.runOnUiThread(()->loading=false);}
+        });
+    }
     void stop(){
         generation++;
-        HttpsURLConnection c=connection;connection=null;
+        HttpsURLConnection c=connection.getAndSet(null);
         if(c!=null)new Thread(c::disconnect).start();
     }
+    void destroy(){stop();key="";histories.clear();exercises.clear();storage.shutdown();}
+    void toast(String s){Toast.makeText(a,s,Toast.LENGTH_SHORT).show();}
     EditText input(String hint,String value){
         EditText e=new EditText(a);e.setHint(hint);e.setTextSize(14);e.setSingleLine(true);e.setText(value);return e;
     }
-    String plain(JSONObject item){
-        StringBuilder b=new StringBuilder(item.optString("title"));
-        JSONArray blocks=item.optJSONArray("statement");
-        for(int i=0;i<blocks.length();i++){
-            JSONArray block=blocks.optJSONArray(i);
-            b.append("\n").append("image".equals(block.optString(0))?"[题图未发送]":block.optString(1));
-        }
-        return b.toString();
-    }
-    void open(JSONObject item){
-        String id=item.optString("id");
-        if(!histories.containsKey(id))histories.put(id,new JSONArray());
-        JSONArray history=histories.get(id);
+    void configure(Runnable changed){
+        if(loading){toast("正在读取本机配置，请稍后再试");return;}
         LinearLayout panel=a.box(false);Dialog d=a.sheet(panel);
-        d.setOnDismissListener(x->stop());
-        LinearLayout head=a.box(true), settings=a.box(false), presets=a.box(true);
-        panel.addView(head);panel.addView(settings);settings.addView(presets);
-        a.add(head,a.text(id,14,a.INK),1.6f);
-        a.add(head,a.button("配置",()->settings.setVisibility(settings.getVisibility()==View.GONE?View.VISIBLE:View.GONE)),1);
-        a.add(head,a.button("收起",d::dismiss),1);
-        EditText url=input("HTTPS 接口根地址",endpoint), name=input("模型名称",model), token=input("API 密钥，仅保留在内存",key);
+        d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        LinearLayout head=a.box(true);panel.addView(head);
+        a.add(head,a.bold("AI 设置",17,INK),3);a.add(head,a.button("取消",d::dismiss),1);
+        ScrollView scroll=new ScrollView(a);LinearLayout form=a.box(false);scroll.addView(form);
+        panel.addView(scroll,new LinearLayout.LayoutParams(MATCH_PARENT,0,1));
+        LinearLayout presets=a.box(true);form.addView(presets);
+        EditText url=input("HTTPS 接口根地址",endpoint),name=input("支持图像输入的模型名称",model);
+        EditText token=input(key.isEmpty()?"输入 API 密钥":"已配置，留空沿用当前密钥","");
         token.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         token.setSaveEnabled(false);
-        Runnable reset=()->{token.setText("");key="";};
-        a.add(presets,a.button("OpenRouter",()->{reset.run();url.setText("https://openrouter.ai/api/v1");name.setText("openrouter/auto");}),1);
-        a.add(presets,a.button("DeepSeek",()->{reset.run();url.setText("https://api.deepseek.com/v1");name.setText("deepseek-chat");}),1);
-        a.add(presets,a.button("清除密钥",reset),1);
-        a.watch(url,new MainActivity.Change(){public void afterTextChanged(android.text.Editable s){reset.run();}});
-        settings.addView(url);settings.addView(name);settings.addView(token);
-        if(!key.isEmpty())settings.setVisibility(View.GONE);
-        panel.addView(a.text("发送本题文字与本题对话给所选服务商，可能计费。题图和草稿不发送。",12,a.MUTED));
-        ScrollView scroller=new ScrollView(a);TextView chat=a.text("",15,a.INK);chat.setTextIsSelectable(true);scroller.addView(chat);
-        panel.addView(scroller,new LinearLayout.LayoutParams(MATCH_PARENT,0,1));
-        Runnable redraw=()->{
-            StringBuilder s=new StringBuilder();
-            for(int i=0;i<history.length();i++){
-                JSONObject m=history.optJSONObject(i);
-                s.append(i%2==0?"我  ":"助教  ").append(m.optString("content")).append("\n\n");
-            }
-            chat.setText(s.toString());scroller.post(()->scroller.fullScroll(View.FOCUS_DOWN));
-        };
-        redraw.run();
-        TextView status=a.text("",12,a.TEAL);panel.addView(status);
-        LinearLayout row=a.box(true);panel.addView(row);
-        EditText prompt=input("针对当前题目提问","");a.add(row,prompt,3);
-        TextView send=a.button("发送",()->{});a.add(row,send,1);
-        send.setOnClickListener(v->{
-            if(!send.getText().equals("发送")){stop();send.setText("发送");status.setText("已停止");return;}
-            endpoint=url.getText().toString().trim().replaceAll("/+$","");
-            key=token.getText().toString().trim();model=name.getText().toString().trim();
-            String message=prompt.getText().toString().trim();
-            if(!endpoint.startsWith("https://")||key.isEmpty()||model.isEmpty()||message.isEmpty()){
-                settings.setVisibility(View.VISIBLE);status.setText("请填写 HTTPS 地址、模型、密钥和问题");return;
-            }
-            settings.setVisibility(View.GONE);send.setText("停止");status.setText("正在回答…");
-            int ticket=++generation;
-            final String base=endpoint, secret=key, selected=model;
-            new Thread(()->{
-                HttpsURLConnection c=null;
+        if(android.os.Build.VERSION.SDK_INT>=26)token.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        boolean[] reuse={!key.isEmpty()};
+        a.watch(url,new MainActivity.Change(){public void afterTextChanged(android.text.Editable s){
+            reuse[0]=false;token.setText("");token.setHint("接口已变更，请输入对应密钥");
+        }});
+        a.add(presets,a.button("OpenRouter",()->{url.setText("https://openrouter.ai/api/v1");name.setText("openrouter/auto");}),1);
+        a.add(presets,a.button("DeepSeek",()->{url.setText("https://api.deepseek.com/v1");name.setText("deepseek-chat");}),1);
+        form.addView(a.text("接口地址",13,MUTED));form.addView(url);
+        form.addView(a.text("模型",13,MUTED));form.addView(name);
+        form.addView(a.text("API 密钥",13,MUTED));form.addView(token);
+        TextView info=a.text(unreadable?"无法解密旧配置，请清除后重新填写。":Vault.supported()?
+            "保存在本机，使用 Android Keystore 加密。发送题图需选择支持视觉输入的模型。":
+            "Android 5 仅限本次使用，关闭应用后需重新填写。",13,MUTED);
+        form.addView(info);
+        LinearLayout actions=a.box(true);panel.addView(actions);
+        TextView erase=a.button("清除配置",()->{}),save=a.button(Vault.supported()?"加密保存":"本次使用",()->{});
+        a.style(save,TEAL,PAPER);a.add(actions,erase,1);a.add(actions,save,1.5f);
+        View.OnClickListener action=v->{
+            boolean remove=v==erase;
+            String base=remove?"https://openrouter.ai/api/v1":url.getText().toString().trim().replaceAll("/+$","");
+            String selected=remove?"openrouter/auto":name.getText().toString().trim();
+            String typed=token.getText().toString().trim();
+            String secret=remove?"":typed.isEmpty()&&reuse[0]&&endpoint.equals(base)?key:typed;
+            if(!remove){
                 try{
-                    JSONObject user=new JSONObject().put("role","user").put("content",message);
-                    JSONArray messages=new JSONArray().put(new JSONObject().put("role","system")
-                        .put("content","你是浙江选考算法助教，用中文解释思路。当前题目如下。\n"+plain(item)));
-                    for(int i=Math.max(0,history.length()-12);i<history.length();i++)messages.put(history.get(i));
-                    messages.put(user);
-                    byte[] data=new JSONObject().put("model",selected).put("messages",messages).toString().getBytes("UTF-8");
-                    c=(HttpsURLConnection)new URL(base+"/chat/completions").openConnection();
-                    c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(120000);
-                    c.setRequestMethod("POST");c.setDoOutput(true);c.setFixedLengthStreamingMode(data.length);
-                    c.setRequestProperty("Authorization","Bearer "+secret);c.setRequestProperty("Content-Type","application/json");
-                    if(ticket!=generation)return;
-                    connection=c;
-                    try(OutputStream out=c.getOutputStream()){out.write(data);}
-                    int code=c.getResponseCode();
-                    if(code!=200)throw new IOException("HTTP "+code);
-                    ByteArrayOutputStream buf=new ByteArrayOutputStream();
-                    try(InputStream in=c.getInputStream()){
-                        byte[] bytes=new byte[4096];int n;
-                        while((n=in.read(bytes))!=-1){if(buf.size()+n>2000000)throw new IOException();buf.write(bytes,0,n);}
-                    }
-                    JSONObject reply=new JSONObject(buf.toString("UTF-8")).getJSONArray("choices").getJSONObject(0).getJSONObject("message");
-                    String answer=reply.optString("content","").trim();
-                    if(answer.isEmpty()||reply.isNull("content"))throw new IOException();
+                    URI uri=new URI(base);
+                    if(!"https".equals(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null||
+                       uri.getQuery()!=null||uri.getFragment()!=null||selected.isEmpty()||secret.isEmpty())throw new Exception();
+                }catch(Exception e){info.setText("请填写 HTTPS 根地址、模型和密钥，地址不含查询参数。");return;}
+            }
+            loading=true;save.setEnabled(false);erase.setEnabled(false);head.getChildAt(1).setEnabled(false);
+            d.setCancelable(false);info.setText("处理中…");
+            storage.execute(()->{
+                try{
+                    if(remove)vault.clear();else if(Vault.supported())vault.save(base,selected,secret);
+                    a.runOnUiThread(()->{
+                        loading=false;if(a.isDestroyed())return;
+                        if(remove||!endpoint.equals(base)||!key.equals(secret)){histories.clear();exercises.clear();}
+                        endpoint=base;model=selected;key=secret;unreadable=false;
+                        token.setText("");d.dismiss();if(changed!=null)changed.run();
+                        toast(remove?"本机配置已清除":Vault.supported()?"已加密保存":"仅本次使用");
+                    });
+                }catch(Exception e){a.runOnUiThread(()->{
+                    loading=false;save.setEnabled(true);erase.setEnabled(true);head.getChildAt(1).setEnabled(true);
+                    d.setCancelable(true);info.setText("本机密钥操作失败，请检查设备锁屏设置或清除后重试。未使用明文存储。");
+                });}
+            });
+        };
+        save.setOnClickListener(action);erase.setOnClickListener(action);
+    }
+
+    String image(String path)throws IOException{
+        try(InputStream in=a.getAssets().open(path)){
+            String mime=path.endsWith(".png")?"image/png":"image/jpeg";
+            return "data:"+mime+";base64,"+Base64.encodeToString(read(in,4000000),Base64.NO_WRAP);
+        }
+    }
+    static byte[] read(InputStream in,int limit)throws IOException{
+        ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;
+        while((n=in.read(buf))!=-1){if(b.size()+n>limit)throw new IOException();b.write(buf,0,n);}
+        return b.toByteArray();
+    }
+    String post(String base,String secret,JSONObject payload,int ticket)throws Exception{
+        byte[] data=payload.toString().getBytes("UTF-8");
+        HttpsURLConnection c=(HttpsURLConnection)new URL(base+"/chat/completions").openConnection();
+        try{
+            c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(120000);
+            c.setRequestMethod("POST");c.setDoOutput(true);c.setFixedLengthStreamingMode(data.length);
+            c.setRequestProperty("Authorization","Bearer "+secret);c.setRequestProperty("Content-Type","application/json");
+            if(ticket!=generation||!connection.compareAndSet(null,c)||ticket!=generation)throw new IOException();
+            try(OutputStream out=c.getOutputStream()){out.write(data);}
+            int code=c.getResponseCode();
+            if(code!=200)throw new IOException("HTTP "+code);
+            try(InputStream in=c.getInputStream()){
+                JSONObject reply=new JSONObject(new String(read(in,2000000),"UTF-8"))
+                    .getJSONArray("choices").getJSONObject(0).getJSONObject("message");
+                String answer=reply.optString("content","").trim();
+                if(answer.isEmpty()||reply.isNull("content"))throw new IOException();
+                return answer;
+            }
+        }finally{connection.compareAndSet(c,null);c.disconnect();}
+    }
+    void open(JSONObject item){new Session(item).open();}
+    final class Session {
+        final JSONObject item;
+        final String id;
+        Dialog dialog;
+        ScrollView scroller;
+        LinearLayout messages;
+        TextView status,send,similar,config,modelName;
+        CheckBox pictures;
+        EditText prompt;
+        boolean busy;
+        Session(JSONObject item){this.item=item;id=item.optString("id");}
+        void open(){
+            if(loading){toast("正在读取配置，请稍后再试");return;}
+            LinearLayout panel=a.box(false);dialog=a.sheet(panel);dialog.setOnDismissListener(x->stop());
+            LinearLayout head=a.box(true);panel.addView(head);
+            a.add(head,a.bold("助教 · "+item.optString("label"),15,INK),2.4f);
+            config=a.button("设置",()->configure(this::redraw));a.add(head,config,1);
+            a.add(head,a.button("收起",dialog::dismiss),1);
+            modelName=a.text("",12,MUTED);panel.addView(modelName);
+            scroller=new ScrollView(a);messages=a.box(false);scroller.addView(messages);
+            panel.addView(scroller,new LinearLayout.LayoutParams(MATCH_PARENT,0,1));
+            int count=Practice.images(item);
+            pictures=new CheckBox(a);pictures.setTextSize(13);
+            pictures.setText("附上 "+count+" 张题图（需视觉模型）");
+            if(count>0)panel.addView(pictures);
+            status=a.text("",12,TEAL);panel.addView(status);
+            similar=a.button("出一道同难度练习",()->submit(true));
+            a.style(similar,SOFT,TEAL);panel.addView(similar);
+            LinearLayout row=a.box(true);panel.addView(row);
+            prompt=input("问这道题，或要一点提示","");a.add(row,prompt,3);
+            send=a.button("发送",()->{if(busy){stop();setBusy(false);status.setText("已停止");}else submit(false);});
+            a.style(send,TEAL,PAPER);a.add(row,send,1);redraw();
+        }
+        void redraw(){
+            modelName.setText(key.isEmpty()?"点击设置配置模型和 API 密钥":model+" · "+uriHost(endpoint));
+            status.setText("提问发送题干与近期对话，仿题只发题干和所选题图。服务商可能计费。");
+            messages.removeAllViews();
+            JSONArray history=histories.get(id);
+            if(history!=null)for(int i=0;i<history.length();i++){
+                JSONObject m=history.optJSONObject(i);
+                TextView v=a.text((i%2==0?"我  ":"助教  ")+m.optString("content"),15,INK);
+                v.setBackground(a.fill(i%2==0?SOFT:BG,9));v.setTextIsSelectable(true);
+                messages.addView(v);a.space(messages,7);
+            }
+            if(exercises.containsKey(id))messages.addView(a.button("继续上次生成的练习  ›",()->exercise(exercises.get(id))));
+            if(messages.getChildCount()==0){
+                messages.addView(a.bold(item.optString("title"),16,INK));
+                for(String suggestion:new String[]{"只给我第一步提示，先别说答案","用表格跟踪关键变量的变化","这道题最容易错在哪里？"}){
+                    messages.addView(a.button(suggestion,()->{prompt.setText(suggestion);prompt.setSelection(suggestion.length());}));
+                    a.space(messages,6);
+                }
+            }
+            scroller.post(()->scroller.fullScroll(View.FOCUS_DOWN));
+        }
+        void setBusy(boolean value){
+            busy=value;send.setText(value?"停止":"发送");config.setEnabled(!value);
+            pictures.setEnabled(!value);similar.setEnabled(!value);prompt.setEnabled(!value);
+        }
+        void submit(boolean drill){
+            if(busy)return;
+            if(loading){toast("请稍等，正在读取配置");return;}
+            if(key.isEmpty()){configure(this::redraw);return;}
+            String question=prompt.getText().toString().trim();
+            if(!drill&&question.isEmpty()){status.setText("输入问题或选择一条提示");return;}
+            boolean attach=pictures.isChecked();
+            if(drill&&!attach&&Practice.images(item)>0){
+                new android.app.AlertDialog.Builder(a).setTitle("这道题包含题图")
+                    .setMessage("仿题可能需要图中的数据。附图会将本题图片发给 "+uriHost(endpoint)+"。")
+                    .setNegativeButton("取消",null).setNeutralButton("仅题干",(d,i)->request(true,false,""))
+                    .setPositiveButton("附图生成",(d,i)->{pictures.setChecked(true);request(true,true,"");}).show();
+            }else request(drill,attach,question);
+        }
+        void request(boolean drill,boolean attach,String question){
+            final String base=endpoint,secret=key,selected=model;
+            int ticket=++generation;
+            setBusy(true);status.setText(drill?"正在生成同难度练习…":"正在回答…");
+            if(!histories.containsKey(id))histories.put(id,new JSONArray());
+            JSONArray history=histories.get(id);
+            new Thread(()->{
+                try{
+                    JSONObject data=Practice.request(item,selected,attach,drill,history,question,Tutor.this::image);
+                    String answer=post(base,secret,data,ticket);
+                    JSONObject task=drill?Practice.parse(answer,item.optInt("number")!=15):null;
+                    JSONObject user=new JSONObject().put("role","user").put("content",question);
                     JSONObject assistant=new JSONObject().put("role","assistant").put("content",answer);
                     a.runOnUiThread(()->{
-                        if(generation!=ticket)return;
-                        history.put(user).put(assistant);prompt.setText("");send.setText("发送");status.setText("");redraw.run();
+                        if(generation!=ticket||!dialog.isShowing())return;
+                        setBusy(false);
+                        if(drill){exercises.put(id,task);redraw();exercise(task);}
+                        else{history.put(user).put(assistant);prompt.setText("");redraw();}
                     });
                 }catch(Exception error){
                     String reason=String.valueOf(error.getMessage());
-                    a.runOnUiThread(()->{if(generation==ticket){
-                        status.setText(reason.matches("HTTP [0-9]+")?reason+"，请检查服务配置":"请求失败，请检查网络、地址及模型");
-                        send.setText("发送");
-                    }});
-                }finally{if(c!=null)c.disconnect();if(ticket==generation)connection=null;}
+                    a.runOnUiThread(()->{
+                        if(generation!=ticket)return;
+                        setBusy(false);
+                        status.setText(error instanceof JSONException&&drill?"仿题格式不完整，请重试或更换模型。":
+                            reason.matches("HTTP [0-9]+")?reason+(attach?"，请检查模型是否支持图片和接口配置":"，请检查模型、密钥和额度"):
+                            "请求失败，请检查网络和服务商配置。");
+                    });
+                }
             }).start();
+        }
+    }
+    static String uriHost(String base){return URI.create(base).getHost();}
+    void exercise(JSONObject task){
+        LinearLayout panel=a.box(false);Dialog d=a.sheet(panel);
+        LinearLayout head=a.box(true);panel.addView(head);
+        a.add(head,a.bold("同类练习",17,INK),3);a.add(head,a.button("返回",d::dismiss),1);
+        panel.addView(a.text("AI 生成，答案供核对。此次练习不计入真题进度。",12,MUTED));
+        ScrollView scroller=new ScrollView(a);LinearLayout body=a.box(false);scroller.addView(body);
+        panel.addView(scroller,new LinearLayout.LayoutParams(MATCH_PARENT,0,1));
+        String[] chunks=task.optString("stem").split("```");
+        JSONArray blocks=new JSONArray();
+        for(int i=0;i<chunks.length;i++){
+            String piece=chunks[i];
+            if(i%2==1)piece=piece.replaceFirst("(?i)^(?:python|py)?[ ]*\\r?\\n","");
+            if(!piece.trim().isEmpty())blocks.put(new JSONArray().put(i%2==0?"text":"code").put(piece));
+        }
+        a.blocks(body,blocks);
+        JSONArray choices=task.optJSONArray("options");
+        TextView feedback=a.bold("",15,TEAL);
+        String[] pick={task.optString("pick")};
+        LinearLayout answers=a.box(false);body.addView(answers);
+        if(choices.length()>0){
+            Runnable recolor=()->{
+                for(int i=0;i<answers.getChildCount();i++){
+                    boolean active=pick[0].equals("ABCD".substring(i,i+1));
+                    a.style((TextView)answers.getChildAt(i),active?SOFT:BG,active?TEAL:INK);
+                }
+            };
+            for(int i=0;i<4;i++){
+                String letter="ABCD".substring(i,i+1);
+                TextView option=a.button(letter+"   "+choices.optString(i),()->{
+                    pick[0]=letter;recolor.run();feedback.setText("");
+                    try{task.put("pick",letter);}catch(JSONException ignored){}
+                });
+                option.setGravity(Gravity.CENTER_VERTICAL);
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(MATCH_PARENT,WRAP_CONTENT);
+                lp.bottomMargin=a.dp(5);answers.addView(option,lp);
+            }
+            recolor.run();
+        }else{
+            EditText draft=input("写下分步答案",task.optString("draft"));draft.setSingleLine(false);
+            draft.setMinLines(3);answers.addView(draft);
+            a.watch(draft,new Change(){public void afterTextChanged(android.text.Editable s){
+                try{task.put("draft",s.toString());}catch(JSONException ignored){}
+            }});
+        }
+        body.addView(feedback);
+        TextView solution=a.text("参考答案  "+task.optString("answer")+"\n\n"+task.optString("explanation"),15,INK);
+        solution.setTextIsSelectable(true);solution.setVisibility(View.GONE);body.addView(solution);
+        TextView check=a.button("核对答案与解析",()->{
+            if(choices.length()>0&&pick[0].isEmpty()){toast("请先选择一个选项");return;}
+            feedback.setText(choices.length()==0?"对照参考答案自评":pick[0].equals(task.optString("answer"))?"回答正确":"再检查一下推导");
+            solution.setVisibility(View.VISIBLE);scroller.post(()->scroller.smoothScrollTo(0,feedback.getTop()));
         });
+        a.style(check,TEAL,PAPER);panel.addView(check);
     }
 }
