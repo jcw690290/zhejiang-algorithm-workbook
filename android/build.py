@@ -14,22 +14,22 @@ preview = '--preview' in sys.argv
 def call(*args):
     run(args, check=True, cwd=root)
 
-call('node', '../build.mjs')
+from content import compile_assets
 if out.exists():
     shutil.rmtree(out)
 (out / 'assets').mkdir(parents=True)
 (out / 'classes').mkdir()
-shutil.copyfile(root.parent / 'index.html', out / 'assets/index.html')
+compile_assets(out / 'assets')
 manifest = (root / 'AndroidManifest.xml').read_text(encoding='utf8')
 if preview:
-    manifest = manifest.replace('package="com.jcw690290.zjalgorithm"', 'package="com.jcw690290.zjalgorithm.preview"')
-    manifest = manifest.replace('浙江算法真题练习册', '算法练习预览')
+    manifest = manifest.replace('package="com.jcw690290.zjalgorithm"', 'package="com.jcw690290.zjalgorithm.nativepreview"')
+    manifest = manifest.replace('浙江算法真题练习册', '算法练习 · 原生版')
 (out / 'AndroidManifest.xml').write_text(manifest, encoding='utf8')
 call(tools/'aapt2', 'compile', '--dir', 'res', '-o', 'build/res.zip')
 call(tools/'aapt2', 'link', '-I', jar, '--manifest', 'build/AndroidManifest.xml',
      '-A', 'build/assets', '-o', 'build/base.apk', 'build/res.zip')
 call('javac', '-encoding', 'UTF-8', '--release', '8', '-classpath', jar,
-     '-d', 'build/classes', 'src/MainActivity.java')
+     '-d', 'build/classes', *sorted((root/'src').glob('*.java')))
 call(tools/'d8', '--min-api', '21', '--lib', jar, '--output', out,
      *sorted((out/'classes').rglob('*.class')))
 with ZipFile(out/'base.apk', 'a', ZIP_DEFLATED) as apk:

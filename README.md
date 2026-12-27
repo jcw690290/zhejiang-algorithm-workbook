@@ -4,7 +4,9 @@
 
 面向浙江信息技术选考的单文件静态练习册。覆盖 2023 年 1 月至 2026 年 6 月的 8 次非学考考试，每次第 10、11、12、15 题，共 32 题、17 个交叉专题。
 
-## 使用
+原生 Android 2.0 预览版请见[安卓工程](#安卓工程)。下方 v1.1 的下载链接仍指向旧版。
+
+## 网页版使用
 
 下载本仓库（Code → Download ZIP），解压后双击 `index.html`。无需安装 Node.js 即可阅读和做题。
 
@@ -16,7 +18,7 @@
 
 AI 需要联网并使用自己的密钥，受服务商计费、额度与跨域策略约束。配置方法见 [AI使用说明.md](AI使用说明.md)。切换供应商会清除旧密钥，任何密钥都不应提交到 Git 仓库。
 
-## 安卓 APK
+## 已发布的安卓 APK（旧版）
 
 不想解压文件夹、希望在手机上直接做题，可以安装打包好的 APK：
 
@@ -72,17 +74,25 @@ python verify_algorithms.py
 
 专题参考用户提供的对应表，并补齐 6 道未映射题目；两处题干不符的表格分类已修正。仓库原文与新增教学说明分开展示，发现的笔误和边界问题在页面中注明。
 
+
 ## 安卓工程
 
-[android/](android/) 是参照 v1.1 的包名和加载方式重新实现的 WebView 工程。原始工程和正式签名密钥均未收录。仅申请 INTERNET 权限。内嵌页面使用 https://appassets.local/index.html，外部网页交给浏览器。离线练习需要支持现代 JavaScript 的 Android System WebView。AI 需联网，网页打印与文件下载建议在系统浏览器中使用。
+[android/](android/) 为 2.0 原生预览版，使用 Java 和 Android Views。APK 内包含题库、演示和题图，运行时无需 WebView 或 JavaScript。网页仍单独提供。
 
-在 Linux 或 macOS 安装 JDK 17、Python 3、Android SDK Platform 34 和 Build Tools 34.0.0。配置 ANDROID_HOME 后，在仓库根目录执行以下命令。
+- 打开后恢复上次的题目和筛选。点「选题」打开底部选题表，点考次可按试卷练习。可搜索题干、按专题或状态筛选。底栏在当前题组内切题。
+- 在题目下方核对选项、写草稿、标记复习或掌握，展开答案、演示和两层解析。未联网也可做题。
+- AI 助教可使用 OpenRouter、DeepSeek 或自定义 HTTPS 兼容接口。发送时会把当前题目文字和近期本题对话交给所选服务商，不发送题图或草稿。密钥和对话仅在当前 Activity 内存中保留。需要打印或下载原始 Markdown 时请使用网页版。
+- 原生版的进度和草稿使用 Android 本地偏好存储，不会自动导入旧版 WebView 或其他浏览器中的记录。建议保留旧应用。
+
+在 Linux 或 macOS 安装 Node.js 22.12+、JDK 17、Python 3、Android SDK Platform 34 和 Build Tools 34.0.0。配置 ANDROID_HOME 后，在仓库根目录执行以下命令。
 
 ```sh
 npm install
+python3 verify_algorithms.py
 python3 android/build.py --preview
+python3 android/verify.py
 ```
 
-脚本每次先构建网页，再生成签名预览包 `android/build/preview.apk`。预览包使用独立包名 `com.jcw690290.zjalgorithm.preview`，可以与正式版共存，练习记录彼此独立。本机预览密钥仅供测试，不能用于正式发布。
+脚本将 Markdown 转为原生内容块，生成签名预览包 `android/build/preview.apk`。包名为 `com.jcw690290.zjalgorithm.nativepreview`，可与 v1.1 及 1.2 系列预览版共存。本机预览密钥仅供测试。验证脚本检查安装包内容与题库是否一致，不代替真机交互测试。
 
-执行 `python3 android/build.py` 可生成原包名的 `android/build/unsigned.apk`（versionCode 4）。要覆盖安装 v1.1，需用原发布密钥通过 apksigner 签名并验证。请勿提交密钥。更新网页不会自动改变已发布的 APK。
+执行 `python3 android/build.py` 生成原包名的 `android/build/unsigned.apk`（versionCode 5）。正式发布需使用原发布密钥签名并验证，且应先处理旧版学习记录的迁移。请勿提交密钥。
