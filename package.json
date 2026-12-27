@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "浙江信息技术选考算法专题练习册：离线静态页面与可选自备 API 助教",
-  "license": "MulanPSL-2.0",
+  "license": "MIT",
   "engines": {
     "node": ">=22.12.0"
   },

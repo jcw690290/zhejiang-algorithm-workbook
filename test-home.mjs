@@ -24,6 +24,21 @@ try{
   await page.goto(base);
   assert(await page.locator('#homeView').isVisible());assert(!await page.locator('#studyView').isVisible());assert.equal(await page.locator('[data-question]').count(),0);assert.equal(requests.length,0);checks.push('首次打开进入主页，不选中题目或调用 API');
   await page.screenshot({path:'artifacts/主页桌面.png',fullPage:true});
+  assert.equal(await page.locator('[data-open]').count(),32);
+  await page.locator('[data-paper="202606"]').click();
+  assert.equal(await page.locator('.qnav').count(),4);
+  await page.locator('#homeButton').click();
+  for (const id of await page.locator('[data-open]').evaluateAll(nodes=>nodes.map(n=>n.dataset.open))) {
+    await page.locator('[data-open="'+id+'"]').click();
+    assert.equal(await page.locator('[data-question]').getAttribute('data-question'),id);
+    await page.locator('#traceDisclosure summary').click();
+    await page.locator('#traceAll').click();
+    assert(await page.locator('#traceNext').isDisabled());
+    await page.locator('#traceReset').click();
+    assert(await page.locator('#tracePrev').isDisabled());
+    await page.locator('#homeButton').click();
+  }
+  checks.push('选题表按考次过滤且全部 32 题可直达、展开演示并重置');
   await page.locator('#homeAI').click();assert.equal(await page.locator('#aiSend').isEnabled(),false);assert.equal(await page.locator('#aiTest').isEnabled(),true);
   assert.equal(await page.locator('#aiProvider').inputValue(),'openrouter');assert.equal(await page.locator('#aiEndpoint').inputValue(),'https://openrouter.ai/api/v1');assert.equal(await page.locator('#aiModel').inputValue(),'openrouter/auto');
   await page.locator('#aiKey').fill('router-test-secret');await testConnection();
@@ -33,10 +48,10 @@ try{
   assert.deepEqual(requests.at(-1).body.thinking,{type:'disabled'});
   await page.locator('#aiRemember').check();await closeAI();await page.reload();await page.locator('#homeAI').click();assert.equal(await page.locator('#aiProvider').inputValue(),'deepseek');assert.equal(await page.locator('#aiKey').inputValue(),'');assert(await page.locator('#aiEndpoint').evaluate(e=>e.readOnly));checks.push('可记住供应商与模型，刷新不保留密钥');
   await page.locator('#aiProvider').selectOption('custom');assert(!await page.locator('#aiEndpoint').evaluate(e=>e.readOnly));await closeAI();
-  await page.locator('#homeTopics').click();assert.equal(await page.locator('[data-home-topic]').count(),17);assert.equal(await page.locator('[data-question]').count(),0);
+  assert.equal(await page.locator('[data-home-topic]').count(),17);assert.equal(await page.locator('[data-question]').count(),0);
   await page.locator('[data-home-topic="栈"]').click();assert(await page.locator('#studyView').isVisible());assert.equal(await page.locator('#topicTitle').textContent(),'栈');assert((await page.locator('.qnav').count())>0);checks.push('专题入口先列目录，再进入所选专题');
   await page.locator('#homeButton').click();assert(await page.locator('#homeView').isVisible());assert.equal(await page.locator('[data-question]').count(),0);
-  await page.locator('#homeYears').click();assert.equal(await page.locator('[data-home-year]').count(),4);await page.locator('[data-home-year="2025"]').click();assert.equal(await page.locator('.qnav').count(),8);assert.equal(await page.locator('#year').inputValue(),'2025');assert((await page.locator('.qnav').allTextContents()).every(t=>t.includes('2025')));
+  assert.equal(await page.locator('[data-home-year]').count(),4);await page.locator('[data-home-year="2025"]').click();assert.equal(await page.locator('.qnav').count(),8);assert.equal(await page.locator('#year').inputValue(),'2025');assert((await page.locator('.qnav').allTextContents()).every(t=>t.includes('2025')));
   await page.locator('#paper').selectOption('202506');assert.equal(await page.locator('.qnav').count(),4);
   await page.locator('#year').selectOption('2026');assert.equal(await page.locator('#paper').inputValue(),'');assert.equal(await page.locator('.qnav').count(),8);checks.push('年份入口及年份、考次筛选联动正确');
   await page.locator('#homeButton').click();await page.locator('#homeAll').click();assert.equal(await page.locator('.qnav').count(),32);assert.equal(await page.locator('#year').inputValue(),'');checks.push('全部真题入口清除筛选');
@@ -45,7 +60,7 @@ try{
   await page.reload();assert.equal(await page.locator('[data-question]').getAttribute('data-question'),'202406-Q12');await page.locator('#homeButton').click();assert(!page.url().includes('#'));await page.reload();assert(await page.locator('#homeView').isVisible());checks.push('保留显式题目深链接，返回主页移除题目定位');
   await page.setViewportSize({width:390,height:844});await page.screenshot({path:'artifacts/主页手机.png',fullPage:true});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
-  await page.locator('#homeTopics').click();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
+  assert(await page.locator('#topicGrid').isVisible());
   await page.locator('[data-home-topic="栈"]').click();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));checks.push('390px 主页、专题选择与练习页无横向溢出');
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({passed:checks.length,checks,pageErrors:errors},null,2));

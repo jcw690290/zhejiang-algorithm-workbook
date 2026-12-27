@@ -6,3 +6,8 @@ artifacts/
 *.key
 *.log
 .DS_Store
+
+android/build/
+*.jks
+*.keystore
+*.apk

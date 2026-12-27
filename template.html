@@ -20,42 +20,89 @@ dialog{max-width:min(95vw,1050px);max-height:90vh;border:1px solid var(--line);b
 .topicintro .topicnum{white-space:nowrap;min-width:38px}.topactions button{white-space:nowrap}#reader{min-width:0}
 @media(max-width:700px){.topline .eyebrow{display:none}}
 #aiDialog{width:860px}#aiDialog .modalhead{gap:16px}.ai-question-label{padding:10px 13px;background:var(--soft);border-radius:7px}.ai-fields{border:0;padding:16px 0 0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}.ai-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px}.ai-fields input:not([type=checkbox]),.ai-fields select,#aiPrompt{width:100%;min-width:0;background:white;border:1px solid #c8d5c9;border-radius:7px;padding:9px 11px;color:var(--ink);font-size:13px}.ai-wide{grid-column:1/-1}.ai-fields label.ai-check,.ai-check{display:flex;flex-direction:row;align-items:center;gap:7px;font-size:12px;margin:8px 0}.ai-check input{flex:none}.ai-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ai-actions button{font-size:12px}.ai-chat{margin-top:24px}.ai-chat-heading{display:flex;gap:12px;justify-content:space-between;align-items:center}.ai-chat h3{font-size:16px;margin:0}.ai-chat-heading button{font-size:11px}.ai-messages{max-height:370px;overflow:auto;border:1px solid var(--line);background:#f5f7f1;border-radius:10px;padding:12px;margin:12px 0;overscroll-behavior:contain}.ai-empty{padding:18px 8px;text-align:center;color:var(--muted)}.ai-message{padding:12px 14px;margin-bottom:10px;border:1px solid var(--line);border-radius:8px;background:white}.ai-message:last-child{margin-bottom:0}.ai-user{background:#e9f3ee;margin-left:26px}.ai-assistant{margin-right:12px}.ai-message strong{font-size:11px;color:var(--teal)}.ai-message-text,.ai-context{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.85 'Microsoft YaHei UI',sans-serif}.ai-context{max-height:200px;overflow:auto;background:#eef2ed;padding:12px;border-radius:6px;font-size:11px}.ai-help{font-size:12px;margin:12px 0;color:var(--muted)}.ai-help summary{cursor:pointer}.ai-help p{font-size:12px}.ai-prompt-label{display:block;font-size:13px;margin:12px 0 7px}#aiPrompt{resize:vertical;min-height:90px;margin-bottom:9px}.ai-status{padding:10px 12px;background:#edf4ee;border-radius:7px;overflow-wrap:anywhere}.ai-status.ai-error{background:#fff0e8;color:#9b3e2e}#aiDestination{overflow-wrap:anywhere}.ai-shortcuts{margin:12px 0}.topactions{flex-wrap:wrap;justify-content:flex-end}@media(max-width:700px){.ai-fields{grid-template-columns:1fr}.ai-user{margin-left:10px}.ai-assistant{margin-right:0}#aiDialog{width:96vw;max-width:96vw}.ai-chat-heading{align-items:start}.topactions{gap:4px}.ai-message{padding:10px}}
-[hidden]{display:none!important}.home-mode .sidebar,.home-mode #menuButton{display:none}.home-mode .layout{display:block}.home-mode .main{max-width:1240px;grid-column:auto;padding:32px 42px 40px}.home-hero{padding:65px 0 38px}.home-hero h1{font-size:48px;letter-spacing:-2px;line-height:1.4;margin:14px 0 18px}.home-hero p{color:var(--muted);line-height:1.9;font-size:15px}.home-entries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.home-entry{text-align:left;padding:24px 26px;border-radius:13px;background:var(--paper)}.entry-number{font:11px var(--mono);letter-spacing:1px;color:var(--teal)}.home-entry strong{display:flex;justify-content:space-between;font-size:22px;font-weight:600;margin:12px 0 8px}.home-entry strong span{font-size:21px;color:var(--teal)}.home-entry p{font-size:13px;color:var(--muted);margin:0}.home-entry:hover{background:#edf5ef;box-shadow:0 5px 15px #153c3510}.home-entry[aria-expanded=true]{background:#e5efe6;border-color:var(--teal)}.home-progress{display:flex;gap:15px;align-items:center;flex-wrap:wrap;margin-top:26px;padding:18px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.home-progress button{font-size:12px;margin-left:auto}.home-note{font-size:12px;color:var(--muted)}.home-browse{margin-top:30px;scroll-margin-top:20px}.home-browse-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.home-browse-head h2{font-size:20px;margin:0}.home-browse-head button{font-size:12px}.home-browse-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.home-browse-items button{text-align:left;padding:17px}.home-browse-items strong{display:block;font-size:14px}.home-browse-items span{display:block;font-size:12px;color:var(--muted);margin-top:4px}.toolbar{grid-template-columns:minmax(140px,1fr) 105px 135px 105px auto}.ai-fields input[readonly]{background:#eef2ed;color:#516660}@media(max-width:1180px){.toolbar{grid-template-columns:1fr 105px 125px}.toolbar input{grid-column:1/-1}}@media(max-width:700px){.home-mode .main{padding:20px 17px 35px}.home-hero{padding:36px 0 23px}.home-hero h1{font-size:33px;letter-spacing:-1px}.home-hero p{font-size:12px}.home-entries{gap:11px;grid-template-columns:1fr}.home-entry{padding:18px 20px}.home-entry strong{font-size:20px;margin:7px 0}.home-browse-items{grid-template-columns:1fr 1fr;gap:8px}.home-browse-items button{padding:12px}.home-browse-items strong{font-size:13px}.home-progress{gap:9px}.home-progress button{margin-left:0}.toolbar{grid-template-columns:1fr 1fr}.toolbar input,.toolbar button{grid-column:1/-1}.toolbar #type{grid-column:1/-1}}
+[hidden]{display:none!important}.home-mode .sidebar,.home-mode #menuButton{display:none}.home-mode .layout{display:block}.home-mode .main{max-width:1240px;grid-column:auto;padding:32px 42px 40px}
+.home-mode .main,.main{margin:0 auto;padding:12px 18px 24px}
+.topline,.topactions,.quick,.tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.topline{margin-bottom:10px}.topactions button,.quick button,.tools button{padding:6px 11px;font-size:13px}
+.home-mode #aiButton,.home-mode #menuButton,body:not(.home-mode) #homeAI{display:none}
+body:not(.home-mode) #homeProgress{display:none}.quick{margin-bottom:10px}.quick span{margin-left:auto;font-size:13px}
+.board{display:grid;grid-template-columns:215px minmax(0,1fr);gap:12px;align-items:start}
+#topicGrid,.papers{background:white;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+#topicGrid button{width:100%;display:flex;justify-content:space-between;font-size:13px;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:6px 10px}
+#topicGrid span{color:var(--teal);font-variant-numeric:tabular-nums}
+.papers{display:grid;grid-template-columns:83px repeat(4,minmax(0,1fr));gap:1px;background:var(--line)}
+.papers>*{display:flex;align-items:center;justify-content:center;background:white;font-size:13px;padding:7px;min-width:0}
+.papers b{background:var(--nav);color:white;font-size:13px}
+.papers button{border:none;border-radius:0;line-height:1.45;min-height:62px}
+.papers .date{background:#eef4f1;font-weight:600;color:#285454;font-variant-numeric:tabular-nums}
+.papers .review{color:#924500;background:#fff2dc}.papers .mastered{color:#065d52;background:#ddf4eb}
+.papers button:hover,#topicGrid button:hover{background:#d4ebe6;color:#064f48}
+.papers small,.tools{display:none}.papers small{font-size:inherit}
+#homeProgress{font-size:12px;color:var(--muted)}
+.sidebar{padding:10px}.topicbtn{padding:5px 8px}.navlabel{margin:4px 8px}
+.toolbar{grid-template-columns:minmax(100px,1fr) 104px 142px 108px auto;padding:6px;gap:5px}
+.toolbar input,.toolbar select,.toolbar button{padding:6px 7px}
+.topicintro{padding:5px 2px;align-items:center;gap:6px}.topicintro h3{font-size:14px}
+.qbody,.qhead{padding:12px 16px}.qhead h2{font-size:19px;margin:4px 0}
+.qnav{padding:6px 9px}.content pre{margin:9px 0;padding:10px;line-height:1.5}
+@media(max-width:950px){
+.board{grid-template-columns:1fr}.tools{display:flex}.tools button[aria-expanded=true]{background:var(--soft);color:var(--teal)}
+#topicGrid{display:none}#topicGrid.open{display:grid;grid-template-columns:repeat(2,1fr)}
+.indexhead{display:none}.qlist{padding:3px}.qnav{flex:0 0 140px;line-height:1.4;font-size:11px}
+.papers small{display:inline}.papers .full{display:none}.papers button{min-height:50px}
+.toolbar{grid-template-columns:1fr 1fr 1fr}.toolbar input{grid-column:span 2}.toolbar #year{grid-row:2}
+}
+@media(max-width:700px){
+.home-mode .main,.main{padding:7px}.board{gap:6px}.quick,.topline,.topactions,.tools{gap:4px}
+.topline,.quick{margin-bottom:6px}.topline button,.quick button,.tools button{font-size:12px;padding:5px 7px}
+.home-mode .topline>div:first-of-type{display:none}.home-mode .topactions{margin-left:auto}
+.quick span{width:100%;margin-left:0}.papers{grid-template-columns:50px repeat(4,minmax(0,1fr))}
+.papers>*,.papers b{padding:4px 1px;font-size:12px}.papers button{min-height:46px}
+#topicGrid button{padding:6px;font-size:12px}.qbody,.qhead{padding:9px}.qhead h2{font-size:16px}
+.toolbar{padding:3px;gap:3px}.toolbar select,.toolbar input,.toolbar button{padding:5px 2px;font-size:12px}
+.workspace{gap:6px}.topicintro p{display:none}.topicintro{padding:3px 0}
+}
+#yearButtons{display:flex;gap:4px;margin-left:auto}
+.statement>blockquote:first-child{display:none}
+@media(max-width:950px){.toolbar button{grid-column:auto}}
+@media(max-width:700px){
+#yearButtons button{padding:5px 4px}
+.quick button{padding:5px 6px}
+.papers button{min-height:44px}
+#topicGrid{order:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#topicGrid button{font-size:12px;line-height:1.45}
+.tools{display:none}
+.qlist{max-height:56px}.qnav{flex:0 0 106px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.qmeta .qid{display:none}
+}
 </style>
 </head>
 <body class="home-mode">
 <div class="layout">
 <aside class="sidebar" id="sidebar" aria-label="专题目录">
-<div class="brandmark">λ</div><div class="brand">浙江选考 · 信息技术</div><h1>算法专题<br>练习册</h1><div class="sub">2023.01 — 2026.06<br>第10、11、12、15题 · 非学考</div>
 <div class="navlabel">按考点学习</div><nav id="topics"></nav>
 <button class="topicbtn wrongbtn" id="wrongToggle">待复习题目 <span id="wrongCount">0</span></button>
-<div class="sidefoot"><strong>先做题，再看解析。</strong><br>同一道题可属于多个专题，题目只保存一份。进度保存在本机浏览器。</div>
 </aside>
 <div class="overlay" id="overlay"></div>
 <main class="main">
-<div class="topline"><div><button class="mobilemenu" id="menuButton" aria-label="打开专题目录">☰ 专题</button> <span class="eyebrow">ALGORITHM STUDY COLLECTION</span></div><div class="topactions"><button id="homeButton" hidden>← 主页</button><button id="aiButton">AI · 自备 API</button><button id="coverageButton">收录清单</button><button id="aboutButton">来源与校勘</button></div></div>
+<div class="topline"><span id="homeProgress"></span><div><button class="mobilemenu" id="menuButton" aria-label="打开专题目录">☰ 专题</button> </div><div class="topactions"><button id="homeButton" hidden>选题表</button><button id="homeAI">配置 AI</button><button id="aiButton">AI 助教</button><button id="coverageButton">收录</button><button id="aboutButton">来源</button></div></div>
 <section id="homeView" aria-label="练习册主页">
-<div class="home-hero"><span class="eyebrow">浙江选考 · 信息技术 · 2023—2026</span><h1>把每一步算法，<br>读成清楚的过程。</h1><p>先选一种学习方式，再开始你的练习。<br>32 道真题 · 17 个交叉专题 · 8 次选考 · 可离线阅读</p></div>
-<div class="home-entries">
-<button id="homeTopics" class="home-entry"><span class="entry-number">01 / TOPICS</span><strong>从专题开始 <span>↗</span></strong><p>围绕同一个考点，读懂不同题目的解法。</p></button>
-<button id="homeYears" class="home-entry"><span class="entry-number">02 / YEARS</span><strong>从年份开始 <span>↗</span></strong><p>按 2023—2026 年浏览，串起每次选考。</p></button>
-<button id="homeAI" class="home-entry"><span class="entry-number">03 / AI TUTOR</span><strong>配置 AI <span>↗</span></strong><p>选择 OpenRouter 或 DeepSeek，填入密钥即可提问。</p></button>
-<button id="homeAll" class="home-entry"><span class="entry-number">04 / PRACTICE</span><strong>浏览全部真题 <span>↗</span></strong><p>进入 32 道题的完整目录，自由筛选与练习。</p></button>
+<div class="quick">
+<button id="homeAll" class="primary">全部 32 题</button><button id="homeReview">待复习</button>
+<div class="tools"><button id="homeTopics" aria-controls="topicGrid" aria-expanded="false">专题 17</button></div>
+<div id="yearButtons"></div>
 </div>
-<section id="homeBrowse" class="home-browse" hidden><div class="home-browse-head"><h2 id="homeBrowseTitle"></h2><button id="homeBrowseClose">收起</button></div><div id="homeBrowseItems" class="home-browse-items"></div></section>
-<div class="home-progress"><span>学习记录保存在本机浏览器</span><span id="homeProgress"></span><button id="homeReview">查看待复习</button></div>
-<p class="home-note">练习与已有解析无需联网。AI 为可选功能，使用你自己的 API；模型服务按供应商规则计费。</p>
+<div class="board"><nav id="topicGrid" aria-label="按专题选题"></nav><div id="papers" class="papers" aria-label="按考次与题号选题"></div></div>
 </section>
 <section id="studyView" hidden>
-<section class="hero"><div><h2>算法专题练习</h2><p>逐题配有答案、变量说明、原创教学解析与仓库原解析。</p></div><div class="stats"><div class="stat"><strong>32</strong><span>完整题目</span></div><div class="stat"><strong>17</strong><span>交叉专题</span></div><div class="stat"><strong id="masteredCount">0</strong><span>已掌握</span></div></div></section>
-<div class="toolbar"><input type="search" id="search" placeholder="搜索题号、变量、算法或题目文字…" aria-label="搜索题目"><select id="year" aria-label="按年份筛选"><option value="">全部年份</option><option value="2023">2023年</option><option value="2024">2024年</option><option value="2025">2025年</option><option value="2026">2026年</option></select><select id="paper" aria-label="按考次筛选"><option value="">全部考次</option></select><select id="type" aria-label="按题型筛选"><option value="">全部题型</option><option>选择题</option><option>非选择题</option></select><button id="printButton">打印当前筛选</button></div>
-<div class="topicintro"><div class="topicnum" id="topicNum">00 /</div><div><h3 id="topicTitle">全部题目</h3><p id="topicDesc">先独立作答，再展开答案。17个专题可交叉浏览，标记待复习可建立自己的复习清单。</p></div></div>
+<div class="toolbar"><input type="search" id="search" placeholder="搜索题号、变量、算法或题目文字…" aria-label="搜索题目"><select id="year" aria-label="按年份筛选"><option value="">全部年份</option><option value="2023">2023年</option><option value="2024">2024年</option><option value="2025">2025年</option><option value="2026">2026年</option></select><select id="paper" aria-label="按考次筛选"><option value="">全部考次</option></select><select id="type" aria-label="按题型筛选"><option value="">全部题型</option><option>选择题</option><option>非选择题</option></select><button id="printButton">打印筛选</button></div>
+<div class="topicintro"><h3 id="topicTitle"></h3><p id="topicDesc"></p></div>
 <div class="workspace"><div id="reader"></div><aside class="index"><div class="indexhead"><h3>本次筛选</h3><span id="filterCount"></span></div><div class="qlist" id="qlist"></div><div class="legend">● 灰色 未练　● 绿色 已掌握　● 橙色 待复习</div><div class="notice" id="storageNotice" hidden>浏览器未允许本地存储，当前打开期间可以练习，但关闭后进度可能不保留。</div></aside></div>
 </section>
-<footer class="bottomnote">单文件静态版 · 配图与解析均已内嵌，可离线练习；可选 AI 助教需联网并使用自备 API。点击题图可放大。<br>专题参考用户提供的Excel；存在题干不符或缺失的项目已逐题说明。原仓库附 Mulan PSL v2；第三方题目、配图及原解析的转载范围待确认。</footer>
+
 </main></div>
 <dialog id="aboutDialog"><div class="modalhead"><h2>来源、分类与校勘</h2><button data-close="aboutDialog" aria-label="关闭来源说明">关闭</button></div><div id="aboutContent" class="content"></div></dialog>
-<dialog id="coverageDialog"><div class="modalhead"><h2>8次选考 · 32题收录清单</h2><button data-close="coverageDialog" aria-label="关闭收录清单">关闭</button></div><p>每次仅收第10、11、12、15题。已排除文件名含“学”的题目。</p><div id="coverageContent"></div></dialog>
+<dialog id="coverageDialog"><div class="modalhead"><h2>8次选考 · 32题收录</h2><button data-close="coverageDialog" aria-label="关闭收录">关闭</button></div><p>每次仅收第10、11、12、15题。已排除文件名含“学”的题目。</p><div id="coverageContent"></div></dialog>
 <dialog id="printDialog"><div class="modalhead"><h2>打印选项</h2><button data-close="printDialog">关闭</button></div><p id="printCount"></p><p><label><input type="checkbox" id="printAnswers"> 同时打印答案与原创解析（不含仓库长篇原解析）</label></p><button class="primary" id="startPrint">打开打印预览</button></dialog>
 <dialog id="imageDialog"><div class="modalhead"><span class="small">仓库原配图</span><button data-close="imageDialog">关闭</button></div><img id="largeImage" alt="放大的题目配图"></dialog>
 <div id="printArea" class="printarea"></div><div class="toast" id="toast" role="status" hidden></div>
@@ -99,38 +146,60 @@ function setView(next){
   view=next;const home=view==='home';
   $('homeView').hidden=!home;$('studyView').hidden=home;$('homeButton').hidden=home;
   document.body.classList.toggle('home-mode',home);
+  if(home) renderPapers();
   $('homeProgress').textContent=Q.filter(q=>p(q.id).status==='mastered').length+' 题已掌握 · '+Q.filter(q=>p(q.id).status==='review').length+' 题待复习';
 }
 function startStudy(options={}){
   topic=options.topic||'';wrongOnly=!!options.review;$('year').value=options.year||'';
-  $('paper').value='';$('type').value='';$('search').value='';current='';
-  setView('study');applyFilter(false);closeMenu();window.scrollTo({top:0});
+  $('paper').value=options.paper||'';$('type').value='';$('search').value='';current=options.id||'';
+  setView('study');applyFilter(!!options.id);closeMenu();window.scrollTo({top:0});
 }
 function goHome(){
   current='';setView('home');closeMenu();renderQuestion();
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   window.scrollTo({top:0});
 }
-function browseHome(kind){
-  $('homeBrowse').hidden=false;
-  $('homeTopics').setAttribute('aria-expanded',String(kind==='topics'));
-  $('homeYears').setAttribute('aria-expanded',String(kind==='years'));
-  $('homeBrowseTitle').textContent=kind==='topics'?'选择一个专题':'选择一个年份';
-  $('homeBrowseItems').innerHTML=kind==='topics'?topicOrder.map(t=>'<button data-home-topic="'+esc(t)+'"><strong>'+esc(t)+'</strong><span>'+Q.filter(q=>q.topics.includes(t)).length+' 道题</span></button>').join(''):
-  ['2023','2024','2025','2026'].map(y=>'<button data-home-year="'+y+'"><strong>'+y+' 年选考</strong><span>1月、6月 · '+Q.filter(q=>q.date.startsWith(y)).length+' 道题</span></button>').join('');
-  $('homeBrowse').scrollIntoView({behavior:'smooth',block:'start'});
+const labels={
+ '202301':['冒泡排序','递归计数','栈操作','归并队列'],
+ '202306':['递归传参','队首移动','连续计数','任务工期'],
+ '202401':['二分计数','两端取字','链表重排','分桶分组'],
+ '202406':['判定树','局部高点','链表交换','分段扩容'],
+ '202501':['有序插入','递归拼接','滑动求和','同分补选'],
+ '202506':['跳步取字','链长计算','二分边界','仪器预约'],
+ '202601':['字符扫描','双栈操作','快排基准','滑动窗口'],
+ '202606':['逆序查找','擂台法','节点删除','动态录用']
+};
+function renderPapers(){
+  const numbers=[10,11,12,15];
+  const cells=['考次',...numbers.map(n=>'第'+n+'题')].map(x=>'<b>'+x+'</b>');
+  for(const date of Object.keys(labels).reverse()){
+    cells.push('<button class="date" data-paper="'+date+'">'+date.slice(0,4)+'.'+date.slice(4)+'</button>');
+    numbers.forEach((n,i)=>{
+      const q=Q.find(item=>item.id===date+'-Q'+n);
+      const status=p(q.id).status;
+      const mark=status==='review'?'☆':status==='mastered'?'✓':'';
+      cells.push('<button data-open="'+q.id+'" class="'+esc(status||'')+'" aria-label="'+q.paper+' 第'+n+'题 '+esc(q.title)+(mark==='☆'?' 待复习':mark?' 已掌握':'')+'"><span class="full">'+mark+esc(q.title)+'</span><small>'+mark+labels[date][i]+'</small></button>');
+    });
+  }
+  $('papers').innerHTML=cells.join('');
 }
+$('topicGrid').innerHTML=topicOrder.map(t=>'<button data-home-topic="'+esc(t)+'">'+esc(t)+'<span>'+Q.filter(q=>q.topics.includes(t)).length+'</span></button>').join('');
+$('yearButtons').innerHTML=[2026,2025,2024,2023].map(y=>'<button data-home-year="'+y+'">'+y+'</button>').join(' ');
+$('homeTopics').onclick=()=> $('homeTopics').setAttribute('aria-expanded',String($('topicGrid').classList.toggle('open')));
 $('homeButton').onclick=goHome;
-$('homeTopics').onclick=()=>browseHome('topics');$('homeYears').onclick=()=>browseHome('years');
-$('homeAll').onclick=()=>startStudy();$('homeReview').onclick=()=>startStudy({review:true});
-$('homeBrowseClose').onclick=()=>{$('homeBrowse').hidden=true;$('homeTopics').setAttribute('aria-expanded','false');$('homeYears').setAttribute('aria-expanded','false')};
-$('homeBrowseItems').onclick=e=>{const t=e.target.closest('[data-home-topic]'),y=e.target.closest('[data-home-year]');if(t)startStudy({topic:t.dataset.homeTopic});if(y)startStudy({year:y.dataset.homeYear})};
+$('homeAll').onclick=()=>startStudy();
+$('homeReview').onclick=()=>startStudy({review:true});
+$('homeView').onclick=e=>{
+  const btn=e.target.closest('button');
+  if(!btn)return;
+  const {homeTopic,homeYear,paper,open}=btn.dataset;
+  if(homeTopic||homeYear||paper||open)startStudy({topic:homeTopic,year:homeYear,paper,id:open});
+};
 $('year').onchange=()=>{$('paper').value='';for(const o of $('paper').options)o.hidden=!!o.value&&!!$('year').value&&!o.value.startsWith($('year').value);applyFilter(false)};
 function renderTopics(){
   $('topics').innerHTML='<button class="topicbtn '+(!topic?'active':'')+'" data-topic="">全部题目 <span>32</span></button>'+topicOrder.map((t,i)=>'<button class="topicbtn '+(topic===t?'active':'')+'" data-topic="'+esc(t)+'">'+esc(t)+' <span>'+Q.filter(q=>q.topics.includes(t)).length+'</span></button>').join('');
   $('wrongCount').textContent=Q.filter(q=>p(q.id).status==='review').length;
   $('wrongToggle').classList.toggle('active',wrongOnly);
-  $('masteredCount').textContent=Q.filter(q=>p(q.id).status==='mastered').length;
 }
 function applyFilter(keepCurrent=true){
   setView(view);
@@ -139,13 +208,18 @@ function applyFilter(keepCurrent=true){
   filtered=Q.filter(q=>(!$('year').value||q.date.startsWith($('year').value))&&(!topic||q.topics.includes(topic))&&(!$('paper').value||q.date===$('paper').value)&&(!$('type').value||q.type===$('type').value)&&(!term||q.searchText.includes(term))&&(!wrongOnly||p(q.id).status==='review'));
   if(view==='home')current='';else if(!keepCurrent||!filtered.some(q=>q.id===current))current=filtered[0]?.id||'';
   $('topicTitle').textContent=($('year').value?$('year').value+'年 · ':'')+(topic||'全部题目')+(wrongOnly?' · 待复习':'');
-  $('topicNum').textContent=String(topic?topicOrder.indexOf(topic)+1:0).padStart(2,'0')+' /';
-  $('topicDesc').textContent=topic?topicInfo[topic]:'先独立作答，再展开答案。17个专题可交叉浏览，标记待复习可建立自己的复习清单。';
+  $('topicDesc').textContent=topic?topicInfo[topic]:'';
   renderTopics();renderIndex();renderQuestion();
 }
 function renderIndex(){
   $('filterCount').textContent=filtered.length+' / 32';
   $('qlist').innerHTML=filtered.map(q=>'<button class="qnav '+(q.id===current?'active':'')+'" data-qid="'+q.id+'"><span class="statusdot '+esc(p(q.id).status||'')+'"></span><small>'+q.paper+' · Q'+q.number+'</small>'+esc(q.title)+'</button>').join('')||'<p class="small muted" style="padding:15px">没有匹配题目</p>';
+  const active=$('qlist').querySelector('.active');
+  if(active){
+    const list=$('qlist');
+    list.scrollLeft+=active.getBoundingClientRect().left-list.getBoundingClientRect().left-4;
+    list.scrollTop+=active.getBoundingClientRect().top-list.getBoundingClientRect().top-4;
+  }
 }
 function wrapTables(root){root.querySelectorAll('table').forEach(t=>{if(t.parentElement.classList.contains('tablewrap'))return;const w=document.createElement('div');w.className='tablewrap';t.replaceWith(w);w.append(t)})}
 function renderQuestion(){
@@ -160,6 +234,7 @@ function renderQuestion(){
   (q.trace?'<details class="disclosure" id="traceDisclosure"><summary>逐步执行示例 <small>共'+q.trace.rows.length+'步</small></summary><div class="inside"><p class="tracecaption">'+esc(q.trace.caption)+'</p><div class="stepcontrols"><button id="tracePrev">上一步</button><button class="primary" id="traceNext">下一步</button><button id="traceAll">查看全部</button><button id="traceReset">重置</button><span id="traceCounter"></span></div><div class="content tablewrap"><table class="trace-table"><thead><tr>'+q.trace.columns.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody id="traceBody">'+q.trace.rows.map((r,i)=>'<tr data-step="'+i+'">'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div></details>':'')+
   '<details class="disclosure" id="originalExplanation"><summary>仓库原解析 <small>完整保留 · 与原创解析分开展示</small></summary><div class="inside content"><p class="correction">以下为仓库原文，可能保留笔误或表述问题。请结合上方原创解析中的核对说明阅读。</p>'+q.original+'</div></details>'+
   '<div class="sourcebox"><p>参考表专题：'+esc(q.mapping.topic||'—')+'；'+esc(q.mapping.depth||'未收录')+'。</p>'+(q.mapping.memo?'<p>参考表备注（原样保留）：'+esc(q.mapping.memo)+'</p>':'')+'<p><a href="'+encodeURI(q.url)+'" target="_blank" rel="noopener">查看仓库原文件 ↗</a>　<button id="downloadSource">下载本题原始 Markdown</button></p></div></div></article><div class="qfoot"><button id="prevQuestion" '+(idx<=0?'disabled':'')+'>← 上一题</button><span class="small muted">'+(idx+1)+' / '+filtered.length+'</span><button id="nextQuestion" '+(idx>=filtered.length-1?'disabled':'')+'>下一题 →</button></div>';
+  try{history.replaceState(null,'','#'+current)}catch(e){}
   wrapTables($('reader'));if(q.trace)renderTrace();
   $('draft')?.addEventListener('input',e=>{p(current).draft=e.target.value;save()});
 }
@@ -188,11 +263,11 @@ $('wrongToggle').onclick=()=>{setView('study');wrongOnly=!wrongOnly;applyFilter(
 $('menuButton').onclick=()=>{$('sidebar').classList.toggle('visible');$('overlay').classList.toggle('visible')};$('overlay').onclick=closeMenu;
 for(const el of ['search','paper','type'])$(el).addEventListener(el==='search'?'input':'change',()=>applyFilter());
 for(const date of [...new Set(Q.map(q=>q.date))])$('paper').insertAdjacentHTML('beforeend','<option value="'+date+'">'+Q.find(q=>q.date===date).paper+'</option>');
-$('aboutContent').innerHTML='<p>'+esc(DATA.credits)+'</p><p><a href="https://gitee.com/sjxun/zhejiang-it-algorithm-exam" target="_blank" rel="noopener">Gitee 原仓库 ↗</a>　固定版本：<code>'+DATA.commit+'</code></p><h3>分类依据</h3><p>已读取用户提供的“真题算法_题目与专题对应关系.xlsx”。沿用其中的专题名称，并把同一题连接到必要的交叉专题；题目不会重复计入32题总数。第202301-Q10的“有序数组插入”备注、第202301-Q11的“数组遍历与字符串逆序”备注与题干不符，已按冒泡排序、递归调用次数校正说明。</p><p>表中未覆盖的6题为：202306-Q12、202406-Q11，以及2026年6月的4题。本册已全部补齐。Excel说明页中的“收录29个、缺3个”与其明细不一致，按明细应为26题有对应专题、6题缺少对应；本册按8场×4题逐一核对。</p><h3>保留原文与新增解析</h3><p>题干、选项、仓库原解析与配图均来自对应Markdown文件，已内嵌到HTML。仅规范图片引用、简单数学符号和损坏的代码围栏显示；每题可下载未经改写的原Markdown。原创解析独立展示，注明发现的负下标、名次定义、指针含义等表述问题。没有用未提供的公众号文章替代仓库原解析。</p><h3>使用方法</h3><p>选择专题、考次或题型，在右侧目录选题。选择题点A～D再核对；非选择题可写草稿后自行对答案。答错自动加入待复习，答对可自动标记已掌握；已经在待复习中的题答对后仍保留，需手动改为已掌握。进度存于本机浏览器，清理浏览器数据会移除记录。</p><p>17题附执行示例，可用“下一步”逐行观察。打印只包含当前筛选到的题目；可选择同时打印答案与原创解析。所有10张配图已内嵌，离线可读。</p><h3>许可与原仓库声明</h3><details><summary>查看 Mulan PSL v2 全文</summary><pre class="license">'+esc(DATA.license)+'</pre></details>';
+$('aboutContent').innerHTML='<p>'+esc(DATA.credits)+'</p><p><a href="https://gitee.com/sjxun/zhejiang-it-algorithm-exam" target="_blank" rel="noopener">Gitee 原仓库 ↗</a>　固定版本：<code>'+DATA.commit+'</code></p><h3>分类依据</h3><p>已读取用户提供的“真题算法_题目与专题对应关系.xlsx”。沿用其中的专题名称，并把同一题连接到必要的交叉专题；题目不会重复计入32题总数。第202301-Q10的“有序数组插入”备注、第202301-Q11的“数组遍历与字符串逆序”备注与题干不符，已按冒泡排序、递归调用次数校正说明。</p><p>表中未覆盖的6题为：202306-Q12、202406-Q11，以及2026年6月的4题。本册已全部补齐。Excel说明页中的“收录29个、缺3个”与其明细不一致，按明细应为26题有对应专题、6题缺少对应；本册按8场×4题逐一核对。</p><h3>保留原文与新增解析</h3><p>题干、选项、仓库原解析与配图均来自对应Markdown文件，已内嵌到HTML。仅规范图片引用、简单数学符号和损坏的代码围栏显示；每题可下载未经改写的原Markdown。原创解析独立展示，注明发现的负下标、名次定义、指针含义等表述问题。没有用未提供的公众号文章替代仓库原解析。</p><h3>使用方法</h3><p>选择专题、考次或题型，在右侧目录选题。选择题点A～D再核对；非选择题可写草稿后自行对答案。答错自动加入待复习，答对可自动标记已掌握；已经在待复习中的题答对后仍保留，需手动改为已掌握。进度存于本机浏览器，清理浏览器数据会移除记录。</p><p>32题均附执行示例，可用“下一步”逐行观察。打印只包含当前筛选到的题目；可选择同时打印答案与原创解析。所有10张配图已内嵌，离线可读。</p><h3>许可与原仓库声明</h3><details><summary>查看上游 Mulan PSL v2 全文</summary><pre class="license">'+esc(DATA.license)+'</pre></details>';
 $('aboutButton').onclick=()=>$('aboutDialog').showModal();
 $('coverageContent').innerHTML='<div class="tablewrap"><table class="coverage"><thead><tr><th>考次</th><th>第10题</th><th>第11题</th><th>第12题</th><th>第15题</th></tr></thead><tbody>'+[...new Set(Q.map(q=>q.date))].map(date=>'<tr><th>'+Q.find(q=>q.date===date).paper+'</th>'+[10,11,12,15].map(n=>'<td><button data-qid="'+date+'-Q'+n+'" onclick="document.getElementById(\'coverageDialog\').close()">已收录'+(Q.find(q=>q.id===date+'-Q'+n).supplemented?' · 补类':'')+'</button></td>').join('')+'</tr>').join('')+'</tbody></table></div><p class="muted small">24道选择题，8道非选择题。按题库文件逐题核对，未纳入学考及其他题号。</p>';
 $('coverageButton').onclick=()=>$('coverageDialog').showModal();
-$('printButton').onclick=()=>{if(!filtered.length){toast('没有可打印题目');return}$('printCount').textContent='将打印当前筛选的'+filtered.length+'道题。';$('printDialog').showModal()};
+$('printButton').onclick=()=>{if(!filtered.length){toast('没有可打印题目');return}$('printCount').textContent='将打印筛选的'+filtered.length+'道题。';$('printDialog').showModal()};
 $('startPrint').onclick=()=>{const answers=$('printAnswers').checked;$('printArea').innerHTML=filtered.map(q=>'<article class="content"><div class="eyebrow">浙江信息技术选考 · '+q.paper+' · 第'+q.number+'题</div><h1>'+esc(q.title)+'</h1><p>'+esc(q.topics.join(' / '))+'</p>'+q.statement+(answers?'<section class="printanswer"><h2>答案</h2><p>'+esc(q.answer)+'</p><h2>原创教学解析</h2>'+q.explanation+'</section>':'')+'<div class="sourcebox">来源：Gitee sjxun/zhejiang-it-algorithm-exam · '+q.filename+'</div></article>').join('');wrapTables($('printArea'));$('printDialog').close();const imgs=[...$('printArea').querySelectorAll('img')];imgs.forEach(im=>im.loading='eager');Promise.all(imgs.map(im=>im.decode?.().catch(()=>{})||Promise.resolve())).then(()=>window.print())};
 window.addEventListener('afterprint',()=>$('printArea').innerHTML='');
 if(!storageOK)$('storageNotice').hidden=false;

@@ -4,7 +4,7 @@
 
 - 仓库：[sjxun/zhejiang-it-algorithm-exam](https://gitee.com/sjxun/zhejiang-it-algorithm-exam)
 - 使用提交：`0f866ebfad0f4b2c4c9c7519a19c7c1bb4f65f09`
-- 上游 LICENSE：木兰宽松许可证第 2 版，完整原文保留于本项目 `LICENSE`。
+- 上游 LICENSE：木兰宽松许可证第 2 版，完整原文保留于 [LICENSE-MulanPSL-2.0](LICENSE-MulanPSL-2.0)。本项目自有软件代码使用 [MIT](LICENSE)，上游材料保留原许可。
 - 上游 README 同时注明「本仓库内容仅供教学交流使用」。本项目保留该说明，不将其解释成已获得所有第三方材料的额外授权。
 
 ## 原仓库致谢

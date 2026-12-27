@@ -2,6 +2,7 @@
 from pathlib import Path
 import random, itertools, json
 R=random.Random(20261026)
+if not __debug__: raise RuntimeError('请关闭 Python 优化模式以启用断言核对')
 checks=[]; traces={}
 def ok(name, condition):
     assert condition, name
@@ -128,11 +129,12 @@ for _ in range(100):
     values=sorted(R.sample(range(-100,101),15),key=abs)
     assert head_tail(values)==sorted(values)
 ok('202401-Q12：头尾插100组',True)
-def group(data,m):
+def group(data,m,log=None):
     a=[[] for _ in range(len(data)+1)]; g=0
     for k,row in enumerate(data):
         while row[1]>=m:
             g+=1; a[row[0]].append(g); row[1]-=m
+            if log is not None: log.append([row[0],m,g,0,row[1]])
     data.sort(key=lambda x:-x[1]); b=[[] for _ in range(m)]
     for unit,num in data:
         if num==0: break
@@ -141,6 +143,7 @@ def group(data,m):
         if j<m: v=b[j].pop()
         else: g+=1; v=g
         a[unit].append(v); b[j-num].append(v)
+        if log is not None: log.append([unit,num,v,j-num,0])
     return a
 ok('202401-Q15：修改样例分组',group([[1,25],[2,17],[3,54],[4,20],[5,38]],20)[1]==[1,8])
 
@@ -163,17 +166,18 @@ def peaks(a):
         if a[i]<a[i+1]: a[i],a[i+1]=a[i+1],a[i]
     return a
 ok('202406-Q11：D确实可达',peaks([6,3,9,2,9,8])==[6,3,9,2,9,8])
-def relocate(order):
+def relocate(order,log=None):
     n=len(order); d=[[v,-1] for v in range(n)]
     for p,q in zip(order,order[1:]): d[p][1]=q
     p=order[0]; i=0; steps=0
     while p!=-1:
         steps+=1; assert steps<1000
-        tp=d[p][1]
+        tp=d[p][1]; before=i
         if p==i: i+=1
         elif p>i:
             d[i][0],d[p][0]=d[p][0],d[i][0]
             d[p][1]=d[i][1]; d[i][1]=p; i+=1
+        if log is not None: log.append([before,p,tp,"交换并改链" if p>before else "就位" if p==before else "沿指针继续",[v for v,_ in d]])
         p=tp
     return [x[0] for x in d]
 for order in itertools.permutations(range(6)): assert relocate(order)==list(order)
@@ -280,10 +284,11 @@ while i<len(data):
     else: tag[i]+=tag[p]; rows.append([i,tag[i],tag[:]]); i+=1; p=i
 ok('202506-Q11：距离为边数',tag==[2,0,3,1,4])
 trace('202506-Q11',['已算完的起点i','tag[i]','当前tag'],rows)
-def bsearch(data,key):
+def bsearch(data,key,log=None):
     i,j=0,len(data)-1
     while i<=j:
         m=(i+j)//2
+        if log is not None: log.append([i,j,m,data[max(i,m-1):min(j+1,m+2)],"向右" if data[m]<key else "向左"])
         for k in range(m-1,m+2):
             if i<=k<=j and data[k]==key: return k
         if data[m]<key: i=m+2
@@ -292,7 +297,7 @@ def bsearch(data,key):
 options=[[16,19,18,22,20,29,25],[16,19,20,18,22,25,29],[18,16,19,20,22,29,25],[18,16,20,19,25,22,29]]
 bad=[j for j,a in enumerate(options) if any(bsearch(a,key)!=a.index(key) for key in a)]
 ok('202506-Q12：仅B存在查找失败',bad==[1] and bsearch(options[1],19)==-1)
-def reserve(data,m):
+def reserve(data,m,log=None):
     a=[]; result=[]
     for start,end in data:
         flag=True; p1=0
@@ -307,6 +312,7 @@ def reserve(data,m):
             if p1>0: a[p1][1]=a[p1-1][1]+1
             a[p2+1][1]=a[p2][1]-1
         result.append(flag)
+        if log is not None: log.append([start,end,"成功" if flag else "已满"," ".join(f"{t}→{n}" for t,n in a)])
     return result
 for _ in range(200):
     requests=[]
@@ -440,6 +446,111 @@ ok('202606-Q15：第二次录用3号候选人',rows[0][1]==2 and rows[1][0:2]==[
 trace('202606-Q15',['工作组','录用候选人','满足技能项数','该组更新后需求','更新后总需求'],rows)
 
 root=Path(__file__).resolve().parent
+
+# Supplementary examples use fixed inputs so replay is deterministic.
+a=[2,5,1,6,3,4,8,7]; rows=[]
+for i in range(1,7):
+    for j in range(1,8-i-1):
+        swap=a[j]>a[j-1]
+        if swap: a[j],a[j-1]=a[j-1],a[j]
+        rows.append([i,j,'交换' if swap else '保留',a[:]])
+assert a==[6,5,4,3,2,1,8,7]
+trace('202301-Q10',['i','j','动作','本轮后 s'],rows,'示例初值 [2,5,1,6,3,4,8,7]。最后两个元素从未参与比较，i=6 时内层循环为空。')
+
+a=list('AB##CD#'); stack=[]; rows=[]
+for i,op in enumerate([1,0,1,1,0,0,0]):
+    action='跳过'
+    if op and a[i]!='#': stack.append(a[i]); a[i]='#'; action='入栈'
+    elif not op and stack and a[i]=='#': a[i]=stack.pop(); action='出栈'
+    rows.append([i,op,action,''.join(stack) or '空',''.join(a)])
+assert ''.join(a)=='#B##CDA'
+trace('202301-Q12',['i','随机值','动作','栈底→顶','数组'],rows,'固定一条随机路径，观察 A 如何移动到末尾。')
+
+a=[1,1,2,2,2,3,3,3]; c=m=1; v=0; rows=[]
+for i in range(1,len(a)):
+    c=c+1 if a[i]==a[i-1] else 1
+    if c>m: m=c; v=i
+    rows.append([i,a[i],c,m,v,a[v]])
+assert a[v]==mode(a)==2
+trace('202306-Q12',['i','a[i]','c','m','v','当前众数'],rows,'示例 [1,1,2,2,2,3,3,3]。出现次数相等时不更新 v。')
+
+s='abcde'; rows=[]
+for i,ch in enumerate('aecbd'):
+    side='左' if ch==s[0] else '右' if ch==s[-1] else '无法取出'
+    rows.append([s,s[0],s[-1],ch,side])
+    if side=='无法取出': break
+    s=s[1:] if side=='左' else s[:-1]
+assert s=='bcd'
+trace('202401-Q11',['剩余串','左端','右端','目标','取法'],rows,'尝试构造 aecbd。取完 a、e 后，c 仍在中间。')
+
+values=[1,-2,3,-4,5]; chain=[0]; rows=[]
+for i in range(1,len(values)):
+    left=values[i]<=0
+    chain.insert(0 if left else len(chain),i)
+    rows.append([i,'头插' if left else '尾插',chain[0],chain[-1],[values[k] for k in chain]])
+assert rows[-1][-1]==head_tail(values)
+trace('202401-Q12',['p','动作','h','t','已排部分'],rows,'示例按下标依次链接 1、−2、3、−4、5。节点 0 起初兼作头尾，只显示头到尾的有效部分。')
+rows=[]
+assert group([[1,25],[2,17],[3,54],[4,20],[5,38]],20,rows)[1]==[1,8]
+trace('202401-Q15',['单位','分入人数','组号','组内空位','单位余人'],rows,'每组上限 20，各单位人数为 25、17、54、20、38。先分整组，再按剩余人数降序分配。')
+
+a=[2,6,3,9,1,8]; initial=a[:]; rows=[]
+for i in range(0,len(a)-1,2):
+    if i and a[i]<a[i-1]: a[i],a[i-1]=a[i-1],a[i]
+    mid=a[:]
+    if a[i]<a[i+1]: a[i],a[i+1]=a[i+1],a[i]
+    rows.append([i,mid,a[:]])
+assert a==peaks(initial)
+trace('202406-Q11',['i','处理左侧后','处理右侧后'],rows,'示例 [2,6,3,9,1,8]。i=0 时跳过左侧比较。')
+rows=[]; order=[2,0,3,1]
+assert relocate(order,rows)==order
+trace('202406-Q12',['原 i','p','暂存 tp','动作','物理数据区'],rows,'示例数据初值等于下标，链序 2→0→3→1。交换后仍沿保存的 tp 走。')
+
+a=[1,2,2,2,4]; i=1; t=a[i]+1; rows=[]
+while i<len(a)-1 and t>a[i+1]:
+    a[i]=a[i+1]; rows.append([i,t,'后项左移',a[:]]); i+=1
+a[i]=t; rows.append([i,t,'写回',a[:]])
+assert a==[1,2,2,3,4]
+trace('202501-Q10',['i','t','动作','数组'],rows,'示例 [1,2,2,2,4]，pos=1。暂存 3，越过相等的 2。')
+s='abcdefg'; r=''; rows=[]
+for i in range(0,len(s),2):
+    r=s[i]+r; rows.append([i,s[i],r])
+assert r==recursive_string(s,0)
+trace('202501-Q11',['i','s[i]','前插后的 r'],rows,'以 abcdefg 演示循环版本。每次前插，得到与递归回溯相同的逆序。')
+rows=[]; selected=[]; cutoff=None
+for k,sid,score,*_ in sample:
+    rank=1+sum(x[0]==k and x[2]>score for x in sample)
+    if rank<=1: selected.append(sid)
+    rows.append([sid,score,rank,'直入' if rank==1 else '候补',len(selected)])
+for k,sid,score,*_ in sample:
+    if sid in selected: continue
+    if len(selected)>=5 and score!=cutoff: break
+    cutoff=score; selected.append(sid); rows.append([sid,score,'—','补入',len(selected)])
+assert set(selected)==set(chosen)
+trace('202501-Q15',['选手','分数','校内名次','阶段','已入选'],rows,'样例 s=5、w=1。先确定所有直入名额，补到第 5 人时还有同分者，继续录取。')
+rows=[]
+assert bsearch(options[1],19,rows)==-1
+trace('202506-Q12',['i','j','m','检查值','查找方向'],rows,'在 B 中找 19。首轮中点值为 18，向右跳过了下标 1，最终返回 −1。')
+rows=[]
+assert reserve([(0,5),(2,6),(3,4),(5,7)],2,rows)==[True,True,False,True]
+trace('202506-Q15',['开始','结束','预约','时刻→在用数'],rows,'示例有两台仪器，区间左闭右开。同一时刻先归还再借出，按最后一条记录读取占用数。')
+a=[5,4,3,2,6,9,7]; i=1; rows=[]
+for j in range(1,len(a)):
+    swap=a[j]<a[0]
+    if swap: a[i],a[j]=a[j],a[i]; i+=1
+    rows.append([j,i,'划入左区' if swap else '保留',a[:]])
+a[0],a[i-1]=a[i-1],a[0]; rows.append(['—',i,'基准归位',a[:]])
+assert a==target
+trace('202601-Q12',['j','更新后 i','动作','数组'],rows,'示例初值 [5,4,3,2,6,9,7]。以 5 为基准，最后交换下标 0 与 i−1。')
+m=r=0; rows=[]
+for i,x in enumerate(second):
+    if x<second[m]: r=i
+    else: m=i
+    rows.append([i,x,m,second[m],r])
+assert r==6
+trace('202606-Q11',['i','a[i]','m','最大值','r'],rows,'固定一组互异数据。下标 6 最后一次落败，此后每个数都成为新最大值。')
+ok('演示覆盖所有题目且行列完整',set(traces)=={q['id'] for q in json.loads((root/'data.json').read_text(encoding='utf8'))['questions']} and all(t['rows'] and all(len(row)==len(t['columns']) for row in t['rows']) for t in traces.values()))
+
 (root/'traces.json').write_text(json.dumps(traces,ensure_ascii=False),encoding='utf-8')
 (root/'verification.json').write_text(json.dumps({'checks':checks,'count':len(checks),'traceCount':len(traces),'result':'PASS'},ensure_ascii=False,indent=2),encoding='utf-8')
 print(json.dumps({'result':'PASS','checks':len(checks),'traceCount':len(traces)},ensure_ascii=False))
