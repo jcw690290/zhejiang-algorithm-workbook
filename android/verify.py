@@ -21,6 +21,15 @@ with ZipFile(path) as apk:
     questions = book['questions']
     from lessons import chapter
     assert book['lessons'] == chapter(questions)
+    assert book['searchLessons'] == chapter(questions,'search')
+    assert book['treeLessons'] == chapter(questions,'search-tree')
+    for course,count in zip(('arrays','sorting','stack','queue','recursion','advanced','comprehensive'),(12,14,8,10,10,18,18)):
+        assert len(book[course])==count and book[course]==chapter(questions,course)
+        for lesson in book[course]:
+            assert len(lesson['runs'])==2
+            for run in lesson['runs']:
+                assert all(0<frame['line']<len(lesson['code']) for frame in run['frames'])
+                assert 'result' in run['frames'][-1]
     assert len(questions)==len(source['questions'])==32
     assert len({t for q in questions for t in q['topics']})==17
     assert {q['id'] for q in questions}==set(traces)
@@ -42,4 +51,4 @@ with ZipFile(path) as apk:
                     pictures.add(value)
                 if kind=='table': assert all(len(row)>0 for row in value)
     assert len(pictures)==10
-print('PASS',path.stat().st_size,'bytes, 32 questions, 17 topics, 10 figures, 32 traces, 11 lessons, no WebView')
+print('PASS',path.stat().st_size,'bytes, 32 questions, 17 topics, 10 figures, 32 traces, 124 lessons, no WebView')

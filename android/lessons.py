@@ -1,6 +1,7 @@
 """Compile the readable chapter and its four-card demonstrations."""
 from pathlib import Path
 import re
+from walkthrough import walkthrough, EXAMPLES
 
 SOURCE = Path(__file__).resolve().parents[1] / 'lessons' / 'linked-list.md'
 
@@ -77,10 +78,28 @@ def demo(number):
         step('2 的后继是 0，dist[2] = 1 + 1 = 2。',2)
     return dict(values=values, frames=frames)
 
-def chapter(questions):
-    linked = {q['id'] for q in questions if '链表' in q['topics']}
+def chapter(questions,course='linked-list'):
+    source = SOURCE.with_name(course+'.md')
+    count = len(EXAMPLES[course]) if course in EXAMPLES else {'linked-list':11,'search':13,'search-tree':10}[course]
+    topic = '链表' if course=='linked-list' else '二分查找'
+    linked = {q['id'] for q in questions if topic in q['topics']}
+    if course=='search-tree':
+        linked &= {'202401-Q10','202406-Q10'}
+    if course=='advanced':
+        linked = {q['id'] for q in questions if q['id'] in {
+            '202301-Q15','202306-Q15','202401-Q11','202401-Q15','202406-Q15',
+            '202501-Q12','202501-Q15','202506-Q11','202506-Q15','202601-Q15','202606-Q11'}}
+    elif course=='comprehensive':
+        linked = {q['id'] for q in questions if q['number']==15}
+    elif course in EXAMPLES:
+        tags = {'arrays':{'数组基本操作与遍历','字符串处理'}, 'sorting':{'排序优化与应用','插入排序','计数排序和桶排序','擂台法'},
+                'queue':{'队列与循环队列'}, 'stack':{'栈'}, 'recursion':{'迭代与递归'}}
+        linked = {q['id'] for q in questions if tags[course].intersection(q['topics'])}
+        if course=='sorting':
+            linked.discard('202601-Q15')
+            linked.add('202301-Q15')
     lessons = []
-    for number,part in enumerate(re.split(r'^## ',SOURCE.read_text(encoding='utf8'),flags=re.M)[1:],1):
+    for number,part in enumerate(re.split(r'^## ',source.read_text(encoding='utf8'),flags=re.M)[1:],1):
         line,body = part.split('\n',1)
         assert line.startswith(f'{number:02} ')
         reading,rest = body.split('### 动手推演')
@@ -94,6 +113,8 @@ def chapter(questions):
         assert refs and set(refs)<=linked
         lessons.append(dict(title=line[3:],reading=reading.strip(),task=task.strip(),
             question=question.strip(),choices=choices,correct='ABC'.index(answer[0]),
-            why=answer.split('**。',1)[1].strip(),refs=refs,**demo(number)))
-    assert len(lessons)==11 and set().union(*(s['refs'] for s in lessons))==linked
+            why=answer.split('**。',1)[1].strip(),refs=refs,**(demo(number) if course=='linked-list' else {})))
+        if course in EXAMPLES:
+            lessons[-1].update(walkthrough(course,number-1,reading))
+    assert len(lessons)==count and set().union(*(s['refs'] for s in lessons))==linked
     return lessons

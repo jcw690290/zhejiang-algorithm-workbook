@@ -31,7 +31,10 @@ public final class MainActivity extends Activity {
     TextView flag, learned;
     String filter="", term="";
     Tutor tutor;
-    ChainCourse course;
+    Course course,searchCourse,treeCourse;
+    Course[] courses;
+    private Course chapter;
+    private int directoryOffset;
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     LinearLayout box(boolean row){
         LinearLayout l=new LinearLayout(this);
@@ -98,7 +101,11 @@ public final class MainActivity extends Activity {
             JSONArray questions=book.getJSONArray("questions");
             for(int i=0;i<questions.length();i++)all.add(questions.getJSONObject(i));
         }catch(Exception error){pages.addView(text("题库无法读取，请重新安装。",16,INK));return;}
-        course=new ChainCourse(this);
+        courses=new Course[Course.Kind.values().length];
+        for(Course.Kind kind:Course.Kind.values())courses[kind.ordinal()]=new Course(this,kind);
+        course=courses[Course.Kind.CHAIN.ordinal()];
+        searchCourse=courses[Course.Kind.SEARCH.ordinal()];
+        treeCourse=courses[Course.Kind.TREE.ordinal()];
         // Newest paper first, with the four questions in exam order.
         Collections.sort(all,(left,right)->{
             int date=right.optString("date").compareTo(left.optString("date"));
@@ -121,6 +128,7 @@ public final class MainActivity extends Activity {
         if(old!=null){
             hideKeyboard();
             if(screen!=STUDY)offsets[screen]=old.getScrollY();
+            if(screen==KNOWLEDGE&&chapter==null&&target!=KNOWLEDGE)directoryOffset=old.getScrollY();
             old.animate().cancel();
         }
         if(target==STUDY && screen!=STUDY)origin=screen;
@@ -161,16 +169,17 @@ public final class MainActivity extends Activity {
         body.addView(bold(q.optString("title"),21,INK));space(body,4);
         HorizontalScrollView tags=new HorizontalScrollView(this);
         LinearLayout chips=box(true);
+        for(Course subject:courses){
+            if(!subject.covers(id()))continue;
+            TextView learn=text("学"+subject.title+"  ›",12,PAPER);
+            learn.setPadding(dp(10),dp(7),dp(10),dp(7));
+            tap(learn,TEAL,12,()->subject.fromQuestion(item.optString("id")));
+            chips.addView(learn);chips.addView(new Space(this),dp(5),1);
+        }
         JSONArray topics=q.optJSONArray("topics");
         for(int i=0;i<topics.length();i++){
             final String topic=topics.optString(i);
             TextView chip=text(topic,12,TEAL);chip.setBackground(fill(SOFT,12));chip.setPadding(dp(10),dp(5),dp(10),dp(5));
-            if(topic.equals("链表")){
-                TextView learn=text("学链表  ›",12,PAPER);
-                learn.setPadding(dp(10),dp(5),dp(10),dp(5));
-                tap(learn,TEAL,12,()->course.fromQuestion(item.optString("id")));
-                chips.addView(learn,0);chips.addView(new Space(this),1,new LinearLayout.LayoutParams(dp(5),1));
-            }
             chip.setOnClickListener(v->chooser(topic,""));chips.addView(chip);chips.addView(new Space(this),dp(5),1);
         }
         tags.addView(chips);body.addView(tags);space(body,5);
@@ -230,8 +239,9 @@ public final class MainActivity extends Activity {
     void back(){
         if(screen==STUDY){
             dashboard(origin);
-            if(origin==KNOWLEDGE)course.resume();
+            for(Course subject:courses)subject.resume();
         }
+        else if(screen==KNOWLEDGE&&chapter!=null)directory();
         else if(screen!=HOME)dashboard(HOME);
         else finish();
     }
@@ -254,8 +264,8 @@ public final class MainActivity extends Activity {
     TextView bold(String label,int size,int color){
         TextView v=text(label,size,color);v.setTypeface(Typeface.DEFAULT_BOLD);return v;
     }
-    static final int HOME=0, KNOWLEDGE=1, LIBRARY=2, REVIEW=3, ASSIST=4, STUDY=5;
-    static final String[] TABS={"学习","知识","题库","复习","助教"};
+    static final int HOME=0, LIBRARY=1, KNOWLEDGE=2, REVIEW=3, ASSIST=4, STUDY=5;
+    static final String[] TABS={"首页","题库","学习","复习","助教"};
     boolean years;
     View icon(int type,int color){
         return new View(this){
@@ -385,8 +395,102 @@ public final class MainActivity extends Activity {
             });
         }
     }
+    private Course selectedCourse(String key){
+        String saved=prefs.getString(key,"");
+        for(Course subject:courses)if(subject.kind.name().equals(saved))return subject;
+        if(key.equals("knowledge.course")&&prefs.contains("knowledge.search"))
+            return prefs.getBoolean("knowledge.search",true)?searchCourse:course;
+        Course earlier=prefs.getBoolean("knowledge.search",true)?searchCourse:course;
+        if(prefs.contains(earlier.lastKey))return earlier;
+        for(Course subject:courses)if(prefs.contains(subject.lastKey))return subject;
+        return courses[0];
+    }
+    void selectCourse(Course subject){
+        if(screen==KNOWLEDGE&&chapter==null)directoryOffset=reader.getScrollY();
+        chapter=subject;
+        offsets[KNOWLEDGE]=0;
+        if(screen==KNOWLEDGE)reader.scrollTo(0,0);
+    }
+    private void directory(){
+        chapter=null;
+        if(screen==KNOWLEDGE)reader.scrollTo(0,directoryOffset);
+        dashboard(KNOWLEDGE);
+        offsets[KNOWLEDGE]=directoryOffset;
+    }
+    private void chapterList(){
+        for(Course subject:courses){
+            LinearLayout row=card(body,true,PAPER,12);
+            row.addView(bold(String.format(Locale.ROOT,"%02d",subject.kind.ordinal()+1),15,TEAL));
+            LinearLayout copy=box(false);add(row,copy,1);
+            copy.addView(bold(subject.kind.name,17,INK));
+            copy.addView(text(subject.kind.description,14,MUTED));
+            row.addView(bold("›",20,MUTED));
+            tap(row,PAPER,16,()->{selectCourse(subject);dashboard(KNOWLEDGE);});
+            space(body,8);
+        }
+    }
+    private void homeCard(LinearLayout row,int tab,int color,int track,String progress,int count,int total,
+                          String context,String title,String action,Runnable resume){
+        LinearLayout panel=box(false);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,MATCH_PARENT,1);
+        if(tab==LIBRARY)params.rightMargin=dp(5);else params.leftMargin=dp(5);
+        row.addView(panel,params);
+        panel.setPadding(dp(10),dp(10),dp(10),dp(10));
+        tap(panel,PAPER,18,()->{if(tab==KNOWLEDGE)directory();else dashboard(tab);});
+        LinearLayout head=box(true);panel.addView(head);
+        head.addView(icon(tab,color),dp(22),dp(22));
+        add(head,bold(TABS[tab],18,INK),1);head.addView(bold("›",20,color));
+        panel.addView(text(progress+"  "+count+" / "+total,13,color));
+        panel.addView(meter(count,total,color,track),MATCH_PARENT,dp(5));
+        space(panel,10);
+        TextView source=text(context,12,MUTED);source.setSingleLine(true);
+        source.setEllipsize(TextUtils.TruncateAt.END);panel.addView(source);
+        TextView label=bold(title,15,INK);label.setLines(2);label.setEllipsize(TextUtils.TruncateAt.END);
+        panel.addView(label);space(panel,8);
+        TextView go=button(action+"  →",resume);style(go,color,PAPER);panel.addView(go);
+    }
+    private void home(int mastered,int due){
+        Course recent=selectedCourse("last.course");
+        int passed=0,total=0;
+        for(Course subject:courses){passed+=subject.score();total+=subject.lessons.length();}
+        LinearLayout row=box(true);body.addView(row);
+        homeCard(row,LIBRARY,TEAL,SOFT,"已掌握",mastered,all.size(),
+            q.optString("paper")+" · 第 "+q.optInt("number")+" 题",q.optString("title"),
+            prefs.contains("last")?"继续练习":"开始练习",()->show(q));
+        homeCard(row,KNOWLEDGE,GREEN,0xffdff6ef,"随堂答对",passed,total,
+            recent.title+" · 第 "+(recent.last()+1)+" 节",recent.lessons.optJSONObject(recent.last()).optString("title"),
+            prefs.contains(recent.lastKey)?"继续学习":"开始学习",()->recent.open(recent.last()));
+        section("按章学习","课程目录  ›",this::directory);
+        LinearLayout chapters=card(body,false,PAPER,6);
+        LinearLayout pair=null;
+        for(Course subject:courses){
+            if(subject.kind.ordinal()%2==0){pair=box(true);chapters.addView(pair);}
+            LinearLayout line=box(false);add(pair,line,1);line.setPadding(dp(6),dp(4),dp(6),dp(8));
+            LinearLayout caption=box(true);line.addView(caption);
+            add(caption,bold((subject.kind.ordinal()+1)+"  "+subject.title,14,INK),1);
+            int score=subject.score(),size=subject.lessons.length();
+            caption.addView(text(score+"/"+size,12,MUTED));
+            line.addView(meter(score,size,GREEN,0xffdff6ef),MATCH_PARENT,dp(4));
+            tap(line,PAPER,12,()->{selectCourse(subject);dashboard(KNOWLEDGE);});
+        }
+        section("按专题练习","全部专题  ›",()->{years=false;offsets[LIBRARY]=0;dashboard(LIBRARY);});
+        topicList(3);
+        space(body,10);
+        LinearLayout stats=card(body,true,PAPER,5);
+        String[] labels={"已掌握","待复习","未标记"};
+        int[] counts={mastered,due,all.size()-mastered-due};
+        for(int index=0;index<labels.length;index++){
+            String label=labels[index];
+            TextView stat=button(label+" "+counts[index],()->{
+                if(label.equals("待复习"))dashboard(REVIEW);else chooser(label,"");
+            });
+            stat.setTextSize(13);style(stat,PAPER,index==1?GOLD:MUTED);add(stats,stat,1);
+        }
+        section("杂谈",null,null);
+    }
     void dashboard(int target){
-        page(target,screen>target);
+        page(target,screen>target||(screen==KNOWLEDGE&&target==KNOWLEDGE&&chapter==null));
+        if(target==KNOWLEDGE&&chapter!=null)tool(5,"章节目录",this::directory);
         top.setBackgroundColor(BG);add(top,bold(TABS[target],24,INK),1);
         tool(7,"搜索与选题",()->chooser("",""));
         tool(6,"AI 设置",()->tutor.configure(()->{if(screen==ASSIST)dashboard(ASSIST);}));
@@ -395,27 +499,16 @@ public final class MainActivity extends Activity {
             LinearLayout nav=box(false);nav.setGravity(Gravity.CENTER);
             nav.setPadding(0,dp(4),0,0);nav.addView(icon(i,tint),dp(23),dp(23));
             nav.addView(i==target?bold(TABS[i],12,tint):text(TABS[i],12,tint),WRAP_CONTENT,WRAP_CONTENT);
-            tap(nav,PAPER,16,()->{if(screen!=tab)dashboard(tab);else reader.smoothScrollTo(0,0);});
+            tap(nav,PAPER,16,()->{if(tab==KNOWLEDGE&&(screen!=tab||chapter!=null))directory();else if(screen!=tab)dashboard(tab);else reader.smoothScrollTo(0,0);});
             nav.setSelected(i==target);add(footer,nav,1);
         }
         List<JSONObject> due=matches("待复习","");
         int n=mastered(all);
         if(target==HOME){
-            resumeCard(q,prefs.contains("last")?"继续练习":"开始练习",()->show(q));
-            space(body,12);
-            LinearLayout stats=card(body,true,PAPER,10);
-            String[] labels={"已掌握","待复习","未标记"};
-            int[] counts={n,due.size(),all.size()-n-due.size()},colors={GREEN,GOLD,INK};
-            for(int i=0;i<3;i++){
-                int j=i;LinearLayout stat=box(false);stat.setGravity(Gravity.CENTER);
-                stat.addView(bold(""+counts[i],23,colors[i]),WRAP_CONTENT,WRAP_CONTENT);
-                stat.addView(text(labels[i],13,MUTED),WRAP_CONTENT,WRAP_CONTENT);
-                tap(stat,PAPER,12,()->{if(j==1)dashboard(REVIEW);else chooser(labels[j],"");});add(stats,stat,1);
-            }
-            section("专题进度","全部专题  ›",()->{years=false;offsets[LIBRARY]=0;dashboard(LIBRARY);});
-            topicList(5);
+            home(n,due.size());
         }else if(target==KNOWLEDGE){
-            course.contents();
+            if(chapter==null)chapterList();
+            else chapter.contents();
         }else if(target==LIBRARY){
             LinearLayout tabs=card(body,true,0xffeaeaf2,2);
             for(String name:new String[]{"专题","年份"}){
@@ -640,11 +733,16 @@ public final class MainActivity extends Activity {
         List<JSONObject> result=new ArrayList<>();
         for(JSONObject item:all){
             String topics=item.optJSONArray("topics").toString();
+            boolean linked=false;
             String content=item.optString("id")+item.optString("title")+topics+item.optString("paper")+item.optString("search");
+            for(Course subject:courses)if(subject.covers(item.optString("id"))){
+                content+=subject.kind.name+(subject==treeCourse?" 判定树":"");
+                if(group.equals(subject.topic))linked=true;
+            }
             if(!search.isEmpty()&&!content.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT)))continue;
             if(group.isEmpty()||group.equals("全部")||group.equals(item.optString("type"))
                 ||group.equals(item.optString("paper"))||group.equals(item.optString("date").substring(0,4))
-                ||topics.contains(JSONObject.quote(group))
+                ||topics.contains(JSONObject.quote(group))||linked
                 ||(group.equals("待复习")&&"review".equals(state(item)))
                 ||(group.equals("未标记")&&state(item).isEmpty())
                 ||(group.equals("未掌握")&&!"done".equals(state(item)))

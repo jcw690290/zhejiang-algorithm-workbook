@@ -106,5 +106,8 @@ def compile_assets(assets):
     assert len(questions)==32 and len(list(assets.glob('figure*')))==10
     assert {q['id'] for q in questions} == set(traces)
     from lessons import chapter
-    result = dict(questions=questions, lessons=chapter(questions), credits=source['credits'], license=source['license'])
+    from examples import EXAMPLES
+    result = dict(questions=questions, lessons=chapter(questions), searchLessons=chapter(questions,'search'),
+                  treeLessons=chapter(questions,'search-tree'), credits=source['credits'], license=source['license'])
+    result.update({course:chapter(questions,course) for course in EXAMPLES})
     (assets/'book.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf8')
