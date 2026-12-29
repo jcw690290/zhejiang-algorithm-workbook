@@ -18,11 +18,22 @@ public class PracticeTest {
             .put(new JSONObject().put("role","assistant").put("content","SECRET_REPLY"));
         for(int i=0;i<questions.length();i++){
             JSONObject q=questions.getJSONObject(i);
+            int first=Practice.firstAngle(q.getString("id")),angle=first;
+            java.util.Set<String> directions=new java.util.HashSet<>();
+            for(int turn=0;turn<6;turn++){
+                JSONObject req=Practice.request(q,"model",false,true,angle,history,"",file->null);
+                String system=req.getJSONArray("messages").getJSONObject(0).getString("content");
+                require(system.contains("本次考法")&&system.contains("核心考点")&&!system.contains("保持原题的大问数"));
+                require(system.contains(q.getInt("number")==15?"非选择综合题":"四选一题"));
+                require(directions.add(system));
+                angle=Practice.nextAngle(angle);
+            }
+            require(angle==first);
             int count=Practice.images(q);
             images+=count;
             q.put("answer","SECRET_ANSWER").put("draft","SECRET_DRAFT");
             for(boolean drill:new boolean[]{true,false})for(boolean attach:new boolean[]{true,false}){
-                JSONObject body=Practice.request(q,"vision-model",attach,drill,history,"HELLO",file->{
+                JSONObject body=Practice.request(q,"vision-model",attach,drill,Practice.firstAngle(q.getString("id")),history,"HELLO",file->{
                     require(attach);
                     return "data:image/"+(file.endsWith(".jpg")?"jpeg":"png")+";base64,"+
                         Base64.getEncoder().encodeToString(Files.readAllBytes(assets.resolve(file)));
@@ -55,6 +66,6 @@ public class PracticeTest {
         rejects(valid,false);
         rejects("{}",true);
         Practice.parse("{\"stem\":\"例题\",\"options\":[],\"answer\":\"（1）x\",\"explanation\":\"推演\"}",false);
-        System.out.println("PASS 128 request variants, 8 images, 7 response cases");
+        System.out.println("PASS 192 rotating prompts, 128 request variants, 8 images, 7 response cases");
     }
 }

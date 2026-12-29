@@ -1,0 +1,51 @@
+name: 发布 Android 内容包
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - data.json
+      - traces.json
+      - lessons/**
+      - android/*.py
+      - android/src/ContentPack.java
+      - android/test/ContentPackTest.java
+      - package.json
+      - .github/workflows/content.yml
+
+concurrency:
+  group: workbook-content
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm install --omit=dev --ignore-scripts
+      - run: python3 android/pack.py
+      - name: 验证导入导出
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libandroid-json-java
+          jar=/usr/share/java/com.android.json.jar
+          javac --release 8 -encoding UTF-8 -cp "$jar" -d android/build android/src/ContentPack.java android/test/ContentPackTest.java
+          java -cp "android/build:$jar" com.jcw690290.zjalgorithm.ContentPackTest android/build/content.zip
+      - name: 发布内容包
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view content >/dev/null 2>&1; then
+            gh release upload content android/build/content.zip --clobber
+          else
+            gh release create content android/build/content.zip --target "$GITHUB_SHA" --title 'Android 内容包' --notes '请在原生版 2.14 或更高版本的首页打开内容管理并导入 ZIP。' --latest=false
+          fi

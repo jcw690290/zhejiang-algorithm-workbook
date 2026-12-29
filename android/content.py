@@ -4,6 +4,7 @@ from pathlib import Path
 from subprocess import check_output
 from base64 import b64decode
 import re, json
+from hashlib import sha256
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -92,8 +93,15 @@ def compile_assets(assets):
     questions = []
     for q, parts in zip(source['questions'],rendered):
         item = {k:q[k] for k in ('id','title','topics','paper','date','number','answer','type','url')}
-        item['label'] = labels[q['date']].split()[[10,11,12,15].index(q['number'])]
+        assert q['id'] == f"{q['date']}-Q{q['number']}" and re.fullmatch(r'\d{6}', q['date'])
+        assert q['topics'] and q['number'] in (10, 11, 12, 15)
+        label = q.get('label') or q['topics'][0]
+        if q['date'] in labels and not q.get('label'):
+            label = labels[q['date']].split()[[10,11,12,15].index(q['number'])]
+        item['label'] = label
         item['trace'] = traces[q['id']]
+        trace = item['trace']
+        assert trace['columns'] and trace['rows'] and all(len(row)==len(trace['columns']) for row in trace['rows'])
         item['search'] = re.sub(r'<[^>]*>', '', q['statement'])
         for field, html in zip(('statement','explanation','original'),parts):
             parser = Blocks(assets)
@@ -103,11 +111,19 @@ def compile_assets(assets):
             assert parser.blocks and parser.table is None
             item[field] = parser.blocks
         questions.append(item)
-    assert len(questions)==32 and len(list(assets.glob('figure*')))==10
+    assert questions and len(questions)==len(traces)
     assert {q['id'] for q in questions} == set(traces)
-    from lessons import chapter
+    from lessons import chapter, parse_lessons
     from examples import EXAMPLES
     result = dict(questions=questions, lessons=chapter(questions), searchLessons=chapter(questions,'search'),
                   treeLessons=chapter(questions,'search-tree'), credits=source['credits'], license=source['license'])
     result.update({course:chapter(questions,course) for course in EXAMPLES})
+    result.update(format=1, extra=[], images={p.name:sha256(p.read_bytes()).hexdigest() for p in assets.glob('figure*')})
+    for path in sorted((ROOT/'lessons/extra').glob('*.md')):
+        assert re.fullmatch(r'[a-z0-9-]{1,50}', path.stem), path
+        header = path.read_text(encoding='utf8').split('\n## ', 1)[0].strip().split('\n', 1)
+        assert header[0].startswith('# ') and header[0][2:].strip(), path
+        result['extra'].append(dict(key=path.stem, name=header[0][2:].strip(),
+            description=header[-1].strip() if len(header)>1 else '拓展学习',
+            lessons=parse_lessons(path, None, set(traces))))
     (assets/'book.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf8')

@@ -98,6 +98,10 @@ def chapter(questions,course='linked-list'):
         if course=='sorting':
             linked.discard('202601-Q15')
             linked.add('202301-Q15')
+    return parse_lessons(source, course, linked, count)
+
+
+def parse_lessons(source, course, linked, count=None):
     lessons = []
     for number,part in enumerate(re.split(r'^## ',source.read_text(encoding='utf8'),flags=re.M)[1:],1):
         line,body = part.split('\n',1)
@@ -116,5 +120,5 @@ def chapter(questions,course='linked-list'):
             why=answer.split('**。',1)[1].strip(),refs=refs,**(demo(number) if course=='linked-list' else {})))
         if course in EXAMPLES:
             lessons[-1].update(walkthrough(course,number-1,reading))
-    assert len(lessons)==count and set().union(*(s['refs'] for s in lessons))==linked
+    assert lessons and (count is None or len(lessons)==count), source
     return lessons

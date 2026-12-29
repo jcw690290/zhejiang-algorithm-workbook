@@ -203,7 +203,7 @@ final class TreeLab {
                 boolean active=node==current,seen=visited(node);
                 int color=node.gap()?GOLD:trace.target==trace.data[node.index]?GREEN:TEAL;
                 point.setTextColor(active?PAPER:seen?TEAL:node.gap()?MUTED:INK);
-                point.setBackground(app.fill(active?color:seen?SOFT:node.gap()?PAPER:0xffeef0f6,17));
+                point.setBackground(app.fill(active?color:seen?SOFT:node.gap()?PAPER:(dark?0xff35394a:0xffeef0f6),17));
             }
             if(getWidth()>0)follow();
             invalidate();

@@ -55,7 +55,7 @@ final class WalkLab {
         });
         location=app.bold("",13,TEAL);panel.addView(location);
         statement=app.text("",14,PAPER);statement.setTypeface(Typeface.MONOSPACE);
-        statement.setBackground(app.fill(INK,10));statement.setMinLines(2);
+        statement.setBackground(app.fill(0xff161828,10));statement.setMinLines(2);
         statement.setPadding(app.dp(10),app.dp(8),app.dp(10),app.dp(8));panel.addView(statement);
         guide=app.text("",14,INK);guide.setMinLines(2);panel.addView(guide);
         if(!lesson.optBoolean("guided"))guide.setVisibility(View.GONE);
@@ -105,7 +105,7 @@ final class WalkLab {
         boolean done=step==frames.length()-1;
         location.setText((step+1)+" / "+frames.length()+"    ·    "+(done?"执行结束":frame.has("result")?"本层返回":"将执行第 "+(line+1)+" 行"));
         statement.setText(code.optString(line).trim()+(frame.has("result")?"\n→ "+frame.optString("result"):""));
-        statement.setTextColor(frame.has("result")?0xff8cebd5:PAPER);
+        statement.setTextColor(frame.has("result")?0xff8cebd5:0xfff4f5ff);
         if(recursive){
             JSONArray calls=frame.optJSONArray("calls");
             StringBuilder path=new StringBuilder("当前 "+calls.length()+" 层    ·    累计调用 "+frame.optInt("entered")+" 次\n");

@@ -27,7 +27,20 @@ final class Tutor {
     private final Map<String,JSONArray> histories=new HashMap<>();
     private final Map<String,JSONObject> exercises=new HashMap<>();
 
+    static final class Memory {
+        final Map<String,JSONArray> chats;
+        final Map<String,JSONObject> tasks;
+        Memory(Tutor t){
+            chats=new HashMap<>(t.histories);
+            tasks=new HashMap<>(t.exercises);
+        }
+    }
     Tutor(MainActivity activity){
+        Object previous=activity.getLastNonConfigurationInstance();
+        if(previous instanceof Memory){
+            histories.putAll(((Memory)previous).chats);
+            exercises.putAll(((Memory)previous).tasks);
+        }
         a=activity;vault=new Vault(a);markdown=new MarkdownViews(a);
         storage.execute(()->{
             try{
@@ -123,7 +136,7 @@ final class Tutor {
     }
 
     String image(String path)throws IOException{
-        try(InputStream in=a.getAssets().open(path)){
+        try(InputStream in=a.content.open(path)){
             String mime=path.endsWith(".png")?"image/png":"image/jpeg";
             return "data:"+mime+";base64,"+Base64.encodeToString(read(in,4000000),Base64.NO_WRAP);
         }
@@ -182,6 +195,15 @@ final class Tutor {
         EditText prompt;
         boolean busy;
         final Map<JSONObject,View> replies=new IdentityHashMap<>();
+        final String snapshot="chat."+UUID.randomUUID();
+        void saveChat(){
+            JSONArray history=histories.get(id);
+            if(history==null||history.length()==0){toast("有完整的问答后即可保存");return;}
+            try{
+                a.notes.save(snapshot,new JSONObject().put("source",id).put("messages",history));
+                toast("已保存完整问答至首页 · 我的记录 · 对话");
+            }catch(JSONException e){toast("未能保存对话");}
+        }
         Session(JSONObject item){this.item=item;id=item.optString("id");}
         TutorSheet sheet;
         void resume(){
@@ -201,6 +223,8 @@ final class Tutor {
             title.setMinHeight(a.dp(44));title.setGravity(Gravity.CENTER_VERTICAL);
             title.setOnTouchListener(sheet);title.setOnClickListener(v->sheet.expand());
             a.add(head,title,2.4f);
+            TextView keep=a.button("保存",this::saveChat);
+            keep.setContentDescription("保存完整对话到本机");a.style(keep,PAPER,TEAL);a.add(head,keep,1);
             config=a.button("设置",()->configure(this::redraw));a.style(config,PAPER,MUTED);a.add(head,config,1);
             TextView close=a.button("收起",dialog::dismiss);a.style(close,PAPER,TEAL);a.add(head,close,1);
             modelName=a.text("",12,MUTED);panel.addView(modelName);
@@ -219,7 +243,7 @@ final class Tutor {
                 for(int i=0;i<statement.length();i++){
                     JSONArray block=statement.optJSONArray(i);
                     if(!"image".equals(block.optString(0)))continue;
-                    try(InputStream in=a.getAssets().open(block.optString(1))){
+                    try(InputStream in=a.content.open(block.optString(1))){
                         android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeStream(in);
                         if(bitmap==null)continue;
                         ImageView thumbnail=new ImageView(a);thumbnail.setImageBitmap(bitmap);
@@ -385,6 +409,8 @@ final class Tutor {
             if(busy||!dialog.isShowing())return;
             final String base=endpoint,secret=key,selected=model;
             final boolean streaming=a.prefs.getBoolean("tutor.stream",true);
+            String angleKey="practice.angle."+id;
+            int angle=drill?a.prefs.getInt(angleKey,Practice.firstAngle(id)):0;
             int ticket=++generation;
             android.view.inputmethod.InputMethodManager ime=(android.view.inputmethod.InputMethodManager)
                 a.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
@@ -398,16 +424,18 @@ final class Tutor {
             for(int i=Math.max(0,history.length()-12);i<history.length();i++)context.put(history.opt(i));
             new Thread(()->{
                 try{
-                    JSONObject data=Practice.request(item,selected,attach,drill,context,question,Tutor.this::image);
+                    JSONObject data=Practice.request(item,selected,attach,drill,angle,context,question,Tutor.this::image);
                     if(streaming)data.put("stream",true);
                     String answer=post(base,secret,data,ticket,turn::receive);
                     JSONObject task=drill?Practice.parse(answer,item.optInt("number")!=15):null;
+                    if(task!=null)task.put("source",id).put("localKey","task."+UUID.randomUUID());
                     JSONObject user=new JSONObject().put("role","user").put("content",question);
                     JSONObject assistant=new JSONObject().put("role","assistant").put("content",answer);
                     a.runOnUiThread(()->{
                         if(generation!=ticket||a.isDestroyed())return;
                         turn.finish();
                         if(drill){
+                            a.prefs.edit().putInt(angleKey,Practice.nextAngle(angle)).apply();
                             exercises.put(id,task);redraw();
                             if(dialog.isShowing())exercise(task);
                             else toast("同类练习已生成，可回到助教查看");
@@ -438,10 +466,27 @@ final class Tutor {
         }
     }
     static String uriHost(String base){return URI.create(base).getHost();}
-    void exercise(JSONObject task){
+    void exercise(JSONObject original){
+        String key=original.optString("localKey");
+        JSONObject task=a.notes.store.contains(key)?a.notes.read(key):original;
         LinearLayout panel=a.box(false);Dialog d=a.sheet(panel);
         LinearLayout head=a.box(true);panel.addView(head);
-        a.add(head,a.bold("同类练习",17,INK),3);a.add(head,a.button("返回",d::dismiss),1);
+        a.add(head,a.bold("同类练习",17,INK),1.5f);
+        String localKey=task.optString("localKey");
+        TextView keep=a.button("加入题本",()->{});
+        Runnable update=()->{
+            boolean saved=a.notes.store.contains(localKey);
+            keep.setText(saved?"已入题本":"加入题本");keep.setEnabled(!saved);
+            a.style(keep,SOFT,saved?GREEN:TEAL);
+        };
+        update.run();
+        keep.setOnClickListener(v->{a.notes.save(localKey,task);update.run();toast("已保存到我的题本");});
+        d.setOnDismissListener(x->{
+            if(a.notes.store.contains(localKey))a.notes.save(localKey,task);
+            JSONObject latest=exercises.get(task.optString("source"));
+            if(latest!=null&&localKey.equals(latest.optString("localKey")))exercises.put(task.optString("source"),task);
+        });
+        a.add(head,keep,1.3f);a.add(head,a.button("返回",d::dismiss),1);
         panel.addView(a.text("AI 生成，答案供核对。此次练习不计入真题进度。",12,MUTED));
         ScrollView scroller=new ScrollView(a);LinearLayout body=a.box(false);scroller.addView(body);
         panel.addView(scroller,new LinearLayout.LayoutParams(MATCH_PARENT,0,1));

@@ -30,10 +30,10 @@ with ZipFile(path) as apk:
             for run in lesson['runs']:
                 assert all(0<frame['line']<len(lesson['code']) for frame in run['frames'])
                 assert 'result' in run['frames'][-1]
-    assert len(questions)==len(source['questions'])==32
-    assert len({t for q in questions for t in q['topics']})==17
+    assert len(questions)==len(source['questions'])
+    assert all(q['topics'] for q in questions)
     assert {q['id'] for q in questions}==set(traces)
-    assert len({q['date'] for q in questions})==8
+    assert book['format']==1
     pictures = set()
     for q,original in zip(questions,source['questions']):
         for key in ('id','title','topics','answer','paper','number','date','url'):
@@ -50,5 +50,5 @@ with ZipFile(path) as apk:
                     assert apk.read('assets/'+value).startswith((b'\x89PNG',b'\xff\xd8'))
                     pictures.add(value)
                 if kind=='table': assert all(len(row)>0 for row in value)
-    assert len(pictures)==10
-print('PASS',path.stat().st_size,'bytes, 32 questions, 17 topics, 10 figures, 32 traces, 124 lessons, no WebView')
+    assert pictures=={n[7:] for n in apk.namelist() if n.startswith('assets/figure')}
+print('PASS',path.stat().st_size,'bytes,',len(questions),'questions,',len(pictures),'figures, no WebView')

@@ -155,7 +155,7 @@ final class SearchLab {
             if(i%columns==0){row=a.box(true);grid.addView(row);}
             int value=trace.data[i];
             boolean checked=i>=f.from&&i<=f.to,active=i>=f.left&&i<=f.right;
-            int color=checked?(end?(f.error?GOLD:GREEN):TEAL):active?SOFT:0xffe6e7ed;
+            int color=checked?(end?(f.error?GOLD:GREEN):TEAL):active?SOFT:(dark?0xff303443:0xffe6e7ed);
             TextView cell=a.bold((f.mid==i&&trace.mode!=SCAN?"m":"")+i+"\n"+value,13,checked?PAPER:active?INK:MUTED);
             cell.setPadding(0,a.dp(6),0,a.dp(6));cell.setGravity(Gravity.CENTER);
             cell.setContentDescription("下标 "+i+"，值 "+value+(checked?"，当前检查":""));

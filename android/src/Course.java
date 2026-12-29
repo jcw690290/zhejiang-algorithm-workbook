@@ -32,16 +32,31 @@ final class Course {
         }
     }
     final Kind kind;
-    final String topic,title,lastKey;
+    final String topic,title,lastKey,identity,name,description;
+    final int index;
+    Course(MainActivity activity,JSONObject course,int position){
+        a=activity;kind=null;index=position;
+        name=topic=title=course.optString("name");
+        description=course.optString("description");
+        identity="extra."+course.optString("key");
+        lastKey=identity+".last";
+        prefix="course."+identity+".";
+        lessons=course.optJSONArray("lessons");
+        collectLinks();
+    }
     private final String prefix;
     private final Set<String> linked=new HashSet<>();
     Course(MainActivity activity,Kind kind){
         a=activity;this.kind=kind;
+        index=kind.ordinal();identity=kind.name();name=kind.name;description=kind.description;
         title=kind.label;
         topic=kind==Kind.SEARCH?"二分查找":kind.name;
         lastKey=kind==Kind.TREE?"tree.last":kind==Kind.SEARCH?"search.last":kind==Kind.CHAIN?"course.last":kind.key+".last";
         prefix="course."+kind.name().toLowerCase(Locale.ROOT)+".";
         lessons=a.book.optJSONArray(kind.key);
+        collectLinks();
+    }
+    private void collectLinks(){
         for(int index=0;index<lessons.length();index++){
             Iterator<String> keys=lessons.optJSONObject(index).optJSONObject("refs").keys();
             while(keys.hasNext())linked.add(keys.next());
@@ -50,7 +65,7 @@ final class Course {
     boolean covers(String id){return linked.contains(id);}
     private String key(int i){return prefix+i;}
     private boolean passed(int i){return a.prefs.getBoolean(key(i),false);}
-    int last(){return a.prefs.getInt(lastKey,0);}
+    int last(){return Math.max(0,Math.min(lessons.length()-1,a.prefs.getInt(lastKey,0)));}
     int score(){
         int n=0;
         for(int i=0;i<lessons.length();i++)if(passed(i))n++;
@@ -60,15 +75,15 @@ final class Course {
         int n=score();
         LinearLayout summary=a.card(a.body,false,PAPER,14);
         LinearLayout header=a.box(true);summary.addView(header);
-        a.add(header,a.bold(kind.name,18,INK),1.6f);
+        a.add(header,a.bold(name,18,INK),1.6f);
         header.addView(a.text("随堂答对  "+n+" / "+lessons.length(),13,TEAL));
         a.space(summary,8);summary.addView(a.meter(n,lessons.length(),TEAL,SOFT),MATCH_PARENT,a.dp(6));
         a.space(summary,12);
         int last=last();
         TextView go=a.button((a.prefs.contains(lastKey)?"继续学习":"开始学习")+"   ·   第 "+(last+1)+" 节   →",()->open(last));
         a.style(go,TEAL,PAPER);summary.addView(go);
-        String[] headings=kind.headings;
-        int second=kind.second,third=kind.third;
+        String[] headings=kind==null?new String[]{"课程内容"}:kind.headings;
+        int second=kind==null?-1:kind.second,third=kind==null?-1:kind.third;
         LinearLayout list=null;
         for(int i=0;i<lessons.length();i++){
             if(i==0||i==second||i==third){
@@ -121,10 +136,10 @@ final class Course {
         dialog.setOnDismissListener(d->{
             if(!a.isDestroyed()&&(a.screen==KNOWLEDGE||a.screen==HOME))a.dashboard(a.screen);
         });
-        lesson(dialog,panel,first);
+        lesson(dialog,panel,Math.min(first,lessons.length()-1));
     }
     private void lesson(Dialog dialog,LinearLayout panel,int i){
-        a.prefs.edit().putInt(lastKey,i).putString("last.course",kind.name()).apply();
+        a.prefs.edit().putInt(lastKey,i).putString("last.course",identity).apply();
         JSONObject item=lessons.optJSONObject(i);
         panel.removeAllViews();
         LinearLayout bar=a.box(true);panel.addView(bar);
@@ -143,7 +158,7 @@ final class Course {
         if(kind==Kind.TREE)new TreeLab(a,body,i);
         else if(kind==Kind.SEARCH)new SearchLab(a,body,i);
         else if(kind==Kind.CHAIN)new ChainLab(a,body,item);
-        else new WalkLab(a,body,item,kind==Kind.RECURSION);
+        else if(kind!=null)new WalkLab(a,body,item,kind==Kind.RECURSION);
         heading(body,"随堂练习");
         quiz(body,item,i);
         if(kind==Kind.SEARCH&&i==3){
@@ -193,7 +208,7 @@ final class Course {
             TextView option=a.button(choices.optString(j),()->{
                 boolean right=answer==item.optInt("correct");
                 for(TextView v:buttons)a.style(v,BG,INK);
-                a.style(buttons[answer],right?0xffdff7ed:0xffffefdb,right?GREEN:GOLD);
+                a.style(buttons[answer],right?(dark?0xff193c35:0xffdff7ed):(dark?0xff483221:0xffffefdb),right?GREEN:GOLD);
                 if(right)a.prefs.edit().putBoolean(key(i),true).apply();
                 feedback.setText((right?"答对了。":"再试一次。")+item.optString("why"));
                 feedback.setVisibility(View.VISIBLE);

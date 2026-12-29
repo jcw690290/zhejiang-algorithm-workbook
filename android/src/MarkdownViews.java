@@ -25,7 +25,7 @@ final class MarkdownViews {
             case CODE:
                 span(s,new TypefaceSpan("monospace"),l,h);
                 span(s,new BackgroundColorSpan(SOFT),l,h);
-                span(s,new ForegroundColorSpan(0xff075e57),l,h);break;
+                span(s,new ForegroundColorSpan((dark?0xff87edda:0xff075e57)),l,h);break;
             case BOLD:span(s,new StyleSpan(Typeface.BOLD),l,h);break;
             case ITALIC:span(s,new StyleSpan(Typeface.ITALIC),l,h);break;
             case STRIKE:span(s,new StrikethroughSpan(),l,h);break;
@@ -45,7 +45,7 @@ final class MarkdownViews {
             LinearLayout line=a.box(true);line.setGravity(Gravity.TOP);
             line.setPadding(a.dp(Math.min(b.indent,4)*7),0,0,0);
             if(b.quote>0){
-                line.setBackground(a.fill(0xffedf4f5,5));
+                line.setBackground(a.fill((dark?0xff283340:0xffedf4f5),5));
                 View stripe=new View(a);stripe.setBackgroundColor(TEAL);line.addView(stripe,a.dp(3),MATCH_PARENT);
             }
             if(!b.marker.isEmpty())line.addView(a.bold(b.marker,14,TEAL));
@@ -70,7 +70,7 @@ final class MarkdownViews {
         TableLayout grid=new TableLayout(a);grid.setStretchAllColumns(true);
         for(int i=0;i<b.rows.size();i++){
             TableRow row=new TableRow(a);
-            row.setBackgroundColor(i==0?SOFT:i%2==1?PAPER:0xffe9eff2);
+            row.setBackgroundColor(i==0?SOFT:i%2==1?PAPER:(dark?0xff262936:0xffe9eff2));
             for(Markdown.Rich cell:b.rows.get(i)){
                 TextView t=a.text("",13,i==0?TEAL:INK);
                 if(i==0)t.setTypeface(Typeface.DEFAULT_BOLD);
@@ -82,13 +82,13 @@ final class MarkdownViews {
         strip.addView(grid);return strip;
     }
     private View code(Markdown.Block b,boolean selectable){
-        LinearLayout panel=a.box(false);panel.setBackground(a.fill(INK,10));
+        LinearLayout panel=a.box(false);panel.setBackground(a.fill(0xff161828,10));
         LinearLayout header=a.box(true);header.setPadding(a.dp(6),0,a.dp(6),0);
         TextView lang=a.bold(b.language.isEmpty()?"代码":b.language,12,0xff8cebd5);
         lang.setSingleLine();lang.setEllipsize(TextUtils.TruncateAt.END);a.add(header,lang,1);
         if(selectable){
             TextView copy=a.button("复制代码",()->copy("代码",b.code));
-            a.style(copy,0xff24455b,PAPER);copy.setTextSize(12);copy.setMinHeight(a.dp(34));header.addView(copy);
+            a.style(copy,0xff24455b,0xffffffff);copy.setTextSize(12);copy.setMinHeight(a.dp(34));header.addView(copy);
         }
         panel.addView(header);
         HorizontalScrollView strip=new HorizontalScrollView(a);
